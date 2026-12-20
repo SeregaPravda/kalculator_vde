@@ -51,7 +51,7 @@ function renderNav(profile) {
   const page = (location.pathname.split("/").pop() || "calculator.html");
   const links = [["calculator.html", "Калькулятор"]];
   if (profile.role === "admin")
-    links.push(["admin-prices.html", "Ціни"], ["admin-dashboard.html", "Лічильник КП"], ["admin-users.html", "Користувачі"]);
+    links.push(["admin-prices.html", "Ціни"], ["admin-stock.html", "Склад"], ["admin-bom.html", "Нормативи"], ["admin-dashboard.html", "Лічильник КП"], ["admin-users.html", "Користувачі"]);
   else if (profile.role === "head")
     links.push(["admin-prices.html", "Ціни"], ["admin-dashboard.html", "Аналітика"]);
   el.innerHTML = `<div class="nav">

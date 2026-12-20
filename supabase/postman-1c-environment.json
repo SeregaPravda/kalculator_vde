@@ -6,6 +6,7 @@
     { "key": "email", "value": "integration.1c@pa.ua", "type": "default", "enabled": true },
     { "key": "password", "value": "", "type": "secret", "enabled": true },
     { "key": "doc_id", "value": "TEST-0001", "type": "default", "enabled": true },
+    { "key": "sync_id", "value": "TEST-SKLAD-0001", "type": "default", "enabled": true },
     { "key": "access_token", "value": "", "type": "secret", "enabled": true },
     { "key": "refresh_token", "value": "", "type": "secret", "enabled": true }
   ],

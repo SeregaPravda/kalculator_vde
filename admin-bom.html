@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Промавтоматика · Нормативи з реалізованих об'єктів</title>
+<link rel="stylesheet" href="css/app.css?v=202612091200">
+<style>
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .fld input,.fld select{width:100%}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+  .kpi div{border:1px solid var(--line,#2a2f3a);border-radius:8px;padding:10px 12px}
+  .kpi b{display:block;font-size:20px;margin-top:2px}
+  .spread{font-size:11px;color:var(--muted);white-space:nowrap}
+  .cov{display:inline-block;min-width:34px;text-align:right;font-size:11px;color:var(--muted)}
+  .w-pos{min-width:260px}
+  .w-pos select{width:100%;max-width:420px}
+  table.edit td,table.edit th{vertical-align:middle}
+  .warnrow{background:rgba(220,160,40,.10)}
+  .offrow{opacity:.45}
+  .offrow b{font-weight:400}
+  .tag{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--line,#2a2f3a);color:var(--muted)}
+</style>
+</head><body>
+<div id="nav"></div>
+<div class="wrap">
+ <div class="top"><div><h1>Нормативи з реалізованих об'єктів</h1>
+  <div class="sub">Склад об'єкта рахується не з «ціни за кВт», а з медіанних витрат матеріалів на 664 реалізованих об'єктах
+   ВДЕ за 2025–2026 рр. (звіт собівартості 1С). Ціни — медіанна собівартість позиції по тих самих об'єктах, без ПДВ і без націнки.</div></div>
+  <button class="btn" id="reload">Оновити</button></div>
+ <div id="msg"></div>
+
+ <div class="card" id="importCard" style="display:none"><h2>Завантаження нормативів</h2>
+  <div class="sub" style="margin-bottom:10px">Таблиці ще порожні. Виберіть файл <b>bom_data.json</b> з папки
+   <code>03_Інженерії\Аналіз_реалізованих_об'єктів</code> — дані підуть напряму в Supabase під вашим логіном,
+   у публічний репозиторій вони не потрапляють.</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+   <input type="file" id="file" accept=".json">
+   <button class="btn" id="imp">Завантажити</button>
+  </div>
+  <div class="disc" id="impLog" style="margin-top:10px"></div>
+ </div>
+
+ <div class="card"><h2>Розрахунок складу об'єкта</h2>
+  <div class="grid3">
+   <div class="fld"><label>Тип станції</label>
+    <select id="stype"><option value="grid">Мережева СЕС</option><option value="hybrid">Гібридна (СЕС + накопичення)</option></select></div>
+   <div class="fld"><label>Потужність, кВт</label><input id="kw" type="number" min="1" step="1" value="50"></div>
+   <div class="fld"><label>Накопичення, кВт·год</label><input id="kwh" type="number" min="0" step="1" value="0" disabled></div>
+  </div>
+  <div id="bandInfo" class="disc" style="margin-bottom:10px"></div>
+  <div style="overflow-x:auto"><table class="edit" id="spec"><thead><tr>
+   <th>Роль</th><th class="num">Норматив</th><th class="num">Кількість</th>
+   <th class="w-pos">Позиція</th><th class="num">Собівартість за од.</th><th class="num">Сума</th><th class="num">Дані</th>
+  </tr></thead><tbody></tbody></table></div>
+  <div class="kpi" id="kpi"></div>
+  <div class="disc" id="specNote" style="margin-top:12px"></div>
+ </div>
+
+ <div class="card"><h2>Довідник позицій</h2>
+  <div class="sub" style="margin-bottom:10px">Ціна — медіана собівартості за одиницю по всіх об'єктах, де позиція зустрічалась.
+   «Розкид» показує, наскільки ціна гуляла між об'єктами. Галочка «вичитано» — ваша відмітка, що роль і ціна підтверджені.</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+   <input id="q" placeholder="Пошук за назвою" style="flex:1;min-width:220px">
+   <select id="frole"><option value="">Усі ролі</option></select>
+   <select id="fappr"><option value="">Усі</option><option value="0">Тільки невичитані</option><option value="1">Тільки вичитані</option></select>
+   <select id="sort"><option value="cost">За вагою в собівартості</option><option value="objs">За частотою</option><option value="price">За ціною</option></select>
+  </div>
+  <div style="overflow-x:auto"><table class="edit" id="dict"><thead><tr>
+   <th style="width:34px">✓</th><th>Номенклатура</th><th>Роль</th><th class="num">Ціна за од.</th>
+   <th class="num">Розкид ціни</th><th class="num">Об'єктів</th><th class="num">Сумарно, грн</th>
+  </tr></thead><tbody></tbody></table></div>
+  <div class="disc" id="dictTot" style="margin-top:12px"></div>
+ </div>
+
+ <div class="card"><h2>Факт по реалізованих об'єктах</h2>
+  <div style="overflow-x:auto"><table class="edit" id="fact"><thead><tr>
+   <th>Тип</th><th>Діапазон</th><th class="num">Об'єктів</th><th class="num">Собівартість, грн/кВт</th><th class="num">Розкид p25–p75</th>
+  </tr></thead><tbody></tbody></table></div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js?v=202612091200"></script>
+<script src="js/auth.js?v=202612091200"></script>
+<script>
+let ROLES = [], RULES = [], POS = [], ITEMS = [], FACT = [], BYGUID = {}, PICK = {}, OFF = {};
+const TLABEL = { grid: "Мережева", hybrid: "Гібридна", bess: "Накопичення" };
+const PIECE = /^(шт|компл|паков|пач|уп|пар|послуга)$/;
+
+function msg(t, bad) {
+  document.getElementById("msg").innerHTML = t ? `<div class="alert ${bad ? "warn" : "ok"}">${esc(t)}</div>` : "";
+}
+
+/* PostgREST віддає не більше 1000 рядків за запит — тягнемо сторінками */
+async function all(table, cols, order) {
+  const out = []; const step = 1000;
+  for (let from = 0; ; from += step) {
+    const r = await sb.from(table).select(cols).order(order).range(from, from + step - 1);
+    if (r.error) throw new Error(`${table}: ${r.error.message}`);
+    out.push(...(r.data || []));
+    if (!r.data || r.data.length < step) return out;
+  }
+}
+
+async function load() {
+  msg("");
+  try {
+    const [roles, rules, pos, items, fact] = await Promise.all([
+      all("bom_roles", "*", "sort_order"),
+      all("bom_rules", "*", "role"),
+      all("bom_role_positions", "*", "role"),
+      all("item_role", "guid,item_name,unit,role,unit_cost,unit_cost_min,unit_cost_max,used_objects,cost_total,approved", "guid"),
+      all("bom_fact", "*", "sys_type")
+    ]);
+    ROLES = roles; RULES = rules; POS = pos; ITEMS = items; FACT = fact;
+  } catch (e) {
+    msg("Не вдалося завантажити дані: " + e.message + ". Якщо таблиць ще немає — застосуйте web/supabase/bom_schema.sql у Supabase, потім завантажте bom_data.json нижче.", true);
+    document.getElementById("importCard").style.display = "";
+    return;
+  }
+  BYGUID = {}; ITEMS.forEach(i => BYGUID[i.guid] = i);
+
+  const sel = document.getElementById("frole");
+  sel.innerHTML = `<option value="">Усі ролі</option>` +
+    ROLES.map(r => `<option value="${esc(r.role)}">${esc(r.label)}</option>`).join("");
+
+  document.querySelector("#fact tbody").innerHTML = FACT.length ? FACT
+    .sort((a, b) => (a.sys_type + "").localeCompare(b.sys_type) || a.kw_from - b.kw_from)
+    .map(f => `<tr><td>${esc(TLABEL[f.sys_type] || f.sys_type)}</td>
+      <td class="muted">${band(f.kw_from, f.kw_to)}</td>
+      <td class="num">${nf(f.n_objects)}</td>
+      <td class="num"><b>${nf(f.cost_per_kw)}</b></td>
+      <td class="num muted">${nf(f.cost_p25)} – ${nf(f.cost_p75)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted">Немає даних.</td></tr>`;
+
+  PICK = {};
+  document.getElementById("importCard").style.display = ITEMS.length ? "none" : "";
+  renderSpec(); renderDict();
+}
+
+const band = (a, b) => (Number(b) >= 9999 ? `${nf(a)} кВт і більше` : `${nf(a)}–${nf(b)} кВт`);
+const roleLabel = r => (ROLES.find(x => x.role === r) || {}).label || r;
+
+function rulesFor(t, kw) {
+  return RULES.filter(r => r.sys_type === t && kw >= Number(r.kw_from) && kw < Number(r.kw_to))
+    .sort((a, b) => ((ROLES.find(x => x.role === a.role) || {}).sort_order || 999) -
+                    ((ROLES.find(x => x.role === b.role) || {}).sort_order || 999));
+}
+
+function candidates(t, role) {
+  return POS.filter(p => p.sys_type === t && p.role === role)
+    .sort((a, b) => b.used_on - a.used_on)
+    .map(p => ({ ...p, it: BYGUID[p.guid] })).filter(x => x.it);
+}
+
+/* Потужність моделі з назви: SUN-50K-G04, 100KW, 80 кВт → 50 / 100 / 80 */
+function modelKw(name) {
+  const m = String(name || "").match(/(\d{1,3})\s?(?:[KК]W|[KК]\b|[KК]-|кВт)/i);
+  if (!m) return 0;
+  const v = Number(m[1]);
+  return (v >= 3 && v <= 500) ? v : 0;
+}
+
+/* Інвертори не рахуються нормативом на кВт: беремо модель, що покриває потужність
+   найщільніше, і стільки штук, скільки треба. */
+function sizeByPower(cands, kw) {
+  const scored = cands.map(c => {
+    const mk = modelKw(c.it.item_name);
+    if (!mk) return null;
+    const n = Math.ceil(kw / mk);
+    return { c, mk, n, over: n * mk - kw };
+  }).filter(Boolean);
+  if (!scored.length) return null;
+  /* спершу найменша кількість блоків, далі найменший запас потужності,
+     далі те, що фактично ставили частіше */
+  scored.sort((a, b) => a.n - b.n || a.over - b.over || b.c.used_on - a.c.used_on);
+  return scored[0];
+}
+
+function renderSpec() {
+  const t = document.getElementById("stype").value;
+  const kw = Number(document.getElementById("kw").value) || 0;
+  const kwhIn = document.getElementById("kwh");
+  kwhIn.disabled = (t !== "hybrid");
+  if (t !== "hybrid") kwhIn.value = 0;
+  /* медіана по 243 гібридних об'єктах: 1,08 кВт·год накопичення на 1 кВт панелей */
+  else if (!Number(kwhIn.value)) kwhIn.value = Math.round(kw * 1.08);
+  const kwh = Number(kwhIn.value) || 0;
+
+  const rs = rulesFor(t, kw);
+  const f = FACT.find(x => x.sys_type === t && kw >= Number(x.kw_from) && kw < Number(x.kw_to));
+  document.getElementById("bandInfo").innerHTML = rs.length
+    ? `Діапазон: <b>${esc(TLABEL[t])}, ${band(rs[0].kw_from, rs[0].kw_to)}</b> · нормативів у діапазоні: ${rs.length}` +
+      (f ? ` · факт по ${nf(f.n_objects)} об'єктах: <b>${nf(f.cost_per_kw)}</b> грн/кВт` : "") +
+      (t === "hybrid" ? ` · <span class="muted">типове накопичення на таких об.єктах — 1,08 кВт·год на кВт (p25–p75: 0,93–1,50); факт грн/кВт рахувався саме при такому співвідношенні</span>` : "")
+    : `<span class="muted">Для цієї потужності нормативів немає — у вибірці було менше трьох об'єктів.</span>`;
+
+  let total = 0, rows = "";
+  rs.forEach(r => {
+    const base = r.basis === "per_kwh" ? kwh : kw;
+    const cands = candidates(t, r.role);
+    if (!cands.length) return;
+    const byPower = (r.role === "inverter" && base > 0) ? sizeByPower(cands, base) : null;
+    const chosen = PICK[t + "|" + r.role] ||
+      (byPower ? byPower.c.guid : (cands.find(c => c.is_default) || cands[0]).guid);
+    const it = BYGUID[chosen] || {};
+    const mk = (r.role === "inverter") ? modelKw(it.item_name) : 0;
+    /* панелі, акумулятори та інвертори округлюємо вгору — недобрати не можна;
+       решту штучних позицій до найближчого цілого, щоб 2,02 не ставало трьома */
+    const CEIL = /^(panel|battery|bess_system|inverter)$/;
+    const raw = mk > 0 ? base / mk : Number(r.qty) * base;
+    const qty = (mk > 0 || PIECE.test(it.unit || ""))
+      ? (CEIL.test(r.role) ? Math.ceil(raw) : Math.max(1, Math.round(raw)))
+      : Math.round(raw * 10) / 10;
+    const price = Number(it.unit_cost) || 0;
+    const sum = qty * price;
+
+    const weak = Number(r.coverage_pct) < 60 || (Number(r.qty_p75) > 0 && Number(r.qty_p75) / Math.max(Number(r.qty), 1e-9) > 3);
+    const key = t + "|" + r.role;
+    const on = (key in OFF) ? !OFF[key] : !weak;
+    if (base > 0 && on) total += sum;
+    rows += `<tr class="${weak ? "warnrow" : ""}${on ? "" : " offrow"}">
+      <td><input type="checkbox" class="use" data-key="${esc(key)}" ${on ? "checked" : ""}>
+        ${esc(roleLabel(r.role))}${weak ? ` <span class="tag">розкид</span>` : ""}</td>
+      <td class="num">${mk > 0 ? "<span class='spread'>за потужністю<br>моделі</span>" : nf(r.qty, 3) + "<br><span class='spread'>на " + (r.basis === "per_kwh" ? "кВт·год" : "кВт") + "</span>"}</td>
+      <td class="num">${base > 0 ? "<b>" + nf(qty, PIECE.test(it.unit || "") ? 0 : 1) + "</b> " + esc(it.unit || "") : "<span class='muted'>—</span>"}</td>
+      <td class="w-pos"><select data-role="${esc(r.role)}" class="pos">
+        ${cands.map(c => `<option value="${esc(c.guid)}" ${c.guid === chosen ? "selected" : ""}>${esc(c.it.item_name.slice(0, 90))} — ${nf(c.it.unit_cost, 2)} грн/${esc(c.it.unit || "")} (${c.used_on} об.)</option>`).join("")}
+      </select></td>
+      <td class="num">${nf(price, 2)}</td>
+      <td class="num">${base > 0 ? "<b>" + nf(sum, 0) + "</b>" : "—"}</td>
+      <td class="num"><span class="cov">${nf(r.coverage_pct)}%</span><br><span class="spread">${nf(r.qty_p25, 2)}–${nf(r.qty_p75, 2)} · n=${r.n_objects}</span></td></tr>`;
+  });
+
+  document.querySelector("#spec tbody").innerHTML = rows ||
+    `<tr><td colspan="7" class="muted">Немає нормативів для цих параметрів.</td></tr>`;
+  document.querySelectorAll("#spec select.pos").forEach(s => s.onchange = () => {
+    PICK[t + "|" + s.dataset.role] = s.value; renderSpec();
+  });
+  document.querySelectorAll("#spec input.use").forEach(c => c.onchange = () => {
+    OFF[c.dataset.key] = !c.checked; renderSpec();
+  });
+
+  const perKw = kw > 0 ? total / kw : 0;
+  const dev = (f && Number(f.cost_per_kw) > 0) ? 100 * (perKw / Number(f.cost_per_kw) - 1) : null;
+  document.getElementById("kpi").innerHTML = `
+    <div><span class="muted">Собівартість матеріалів</span><b>${nf(total)} грн</b></div>
+    <div><span class="muted">На кВт</span><b>${nf(perKw)} грн</b></div>
+    ${f ? `<div><span class="muted">Факт по об'єктах</span><b>${nf(f.cost_per_kw)} грн/кВт</b></div>
+    <div><span class="muted">Відхилення від факту</span><b style="color:${dev === null ? "inherit" : Math.abs(dev) <= 15 ? "var(--ok,#4caf50)" : "var(--warn,#dca028)"}">${dev === null ? "—" : (dev > 0 ? "+" : "") + nf(dev, 1) + " %"}</b></div>` : ""}`;
+
+  document.getElementById("specNote").innerHTML =
+    `Сума — це <b>собівартість матеріалів без ПДВ і без націнки</b>: роботи, доставка і проєктування тут не враховані, вони в 1С
+     проходять окремими видами витрат. Рядки, підсвічені жовтим, мають великий розкид між об'єктами або зустрічались менш ніж
+     на 60% об'єктів — їх треба вичитувати з інженерією, а не брати як норматив. Відхилення від факту до ±15% нормальне:
+     нормативи по ролях рахуються незалежно, а факт — це вся товарна собівартість замовлення.`;
+}
+
+function renderDict() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const fr = document.getElementById("frole").value;
+  const fa = document.getElementById("fappr").value;
+  const so = document.getElementById("sort").value;
+
+  let list = ITEMS.filter(i =>
+    (!fr || i.role === fr) &&
+    (fa === "" || (fa === "1" ? i.approved : !i.approved)) &&
+    (!q || (i.item_name || "").toLowerCase().includes(q)));
+
+  list.sort((a, b) => so === "objs" ? (b.used_objects - a.used_objects)
+    : so === "price" ? (Number(b.unit_cost) - Number(a.unit_cost))
+    : (Number(b.cost_total) - Number(a.cost_total)));
+
+  const show = list.slice(0, 300);
+  document.querySelector("#dict tbody").innerHTML = show.length ? show.map(i => `<tr>
+    <td><input type="checkbox" class="appr" data-guid="${esc(i.guid)}" ${i.approved ? "checked" : ""}></td>
+    <td>${esc(i.item_name)}</td>
+    <td class="muted">${esc(roleLabel(i.role))}</td>
+    <td class="num">${nf(i.unit_cost, 2)} <span class="muted">грн/${esc(i.unit || "")}</span></td>
+    <td class="num muted">${i.unit_cost_min == null ? "—" : nf(i.unit_cost_min,2) + " – " + nf(i.unit_cost_max,2)}</td>
+    <td class="num">${nf(i.used_objects)}</td>
+    <td class="num">${nf(i.cost_total)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="muted">Нічого не знайдено.</td></tr>`;
+
+  document.querySelectorAll("#dict input.appr").forEach(c => c.onchange = async () => {
+    const r = await sb.from("item_role").update({ approved: c.checked, updated_at: new Date().toISOString() }).eq("guid", c.dataset.guid);
+    if (r.error) { msg("Не збереглося: " + r.error.message, true); c.checked = !c.checked; return; }
+    const it = BYGUID[c.dataset.guid]; if (it) it.approved = c.checked;
+    msg("Збережено.");
+  });
+
+  const appr = ITEMS.filter(i => i.approved).length;
+  const sum = list.reduce((a, i) => a + (Number(i.cost_total) || 0), 0);
+  document.getElementById("dictTot").textContent =
+    `Показано ${nf(show.length)} з ${nf(list.length)} позицій (усього в довіднику ${nf(ITEMS.length)}) · ` +
+    `сумарна собівартість у вибірці: ${nf(sum)} грн · вичитано позицій: ${nf(appr)}`;
+}
+
+/* ---- одноразове завантаження нормативів у Supabase ---------------------- */
+function ilog(t) {
+  const el = document.getElementById("impLog");
+  el.innerHTML += (el.innerHTML ? "<br>" : "") + esc(t);
+}
+
+async function push(table, rows, onConflict) {
+  const step = 500;
+  for (let i = 0; i < rows.length; i += step) {
+    const chunk = rows.slice(i, i + step);
+    const r = await sb.from(table).upsert(chunk, { onConflict });
+    if (r.error) throw new Error(`${table}: ${r.error.message}`);
+    ilog(`${table}: ${Math.min(i + step, rows.length)} / ${rows.length}`);
+  }
+}
+
+async function doImport() {
+  const f = document.getElementById("file").files[0];
+  if (!f) { msg("Виберіть файл bom_data.json.", true); return; }
+  const btn = document.getElementById("imp");
+  btn.disabled = true; document.getElementById("impLog").innerHTML = "";
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.items || !d.rules) throw new Error("Це не той файл: немає items/rules.");
+    ilog(`Файл від ${d.generated || "?"}: позицій ${d.items.length}, нормативів ${d.rules.length}.`);
+    await push("bom_roles", d.roles, "role");
+    await push("item_role", d.items, "guid");
+    await push("bom_rules", d.rules, "sys_type,kw_from,kw_to,role");
+    await push("bom_role_positions", d.positions, "sys_type,role,guid");
+    await push("bom_fact", d.fact, "sys_type,kw_from,kw_to");
+    ilog("Готово.");
+    msg("Нормативи завантажено.");
+    document.getElementById("importCard").style.display = "none";
+    await load();
+  } catch (e) {
+    msg("Завантаження не вдалося: " + e.message, true);
+    ilog("Помилка: " + e.message);
+  } finally { btn.disabled = false; }
+}
+
+(async () => {
+  const a = await requireAuth("admin"); if (!a) return;
+  document.getElementById("imp").onclick = doImport;
+  ["stype", "kw", "kwh"].forEach(i => {
+    const el = document.getElementById(i);
+    el.oninput = el.onchange = () => { PICK = {}; renderSpec(); };
+  });
+  ["q", "frole", "fappr", "sort"].forEach(i => {
+    const el = document.getElementById(i); el.oninput = el.onchange = renderDict;
+  });
+  document.getElementById("reload").onclick = load;
+  await load();
+})();
+</script>
+</body></html>

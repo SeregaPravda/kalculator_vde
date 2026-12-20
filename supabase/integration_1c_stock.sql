@@ -22,6 +22,10 @@ alter table public.stock_1c add column if not exists raw       jsonb;
 alter table public.stock_1c add column if not exists price     numeric(14,2);   -- ціна з 1С, окремо від собівартості
 alter table public.stock_1c add column if not exists currency  text not null default 'UAH';
 
+-- Числові колонки чіпати не треба: qty і cost_uah оголошені як numeric без
+-- обмеження точності, тобто дробову кількість (кабель у метрах) приймають як є.
+-- price — numeric(14,2); саме це значення зафіксовано в ТЗ для 1С, розділ 4.3.
+
 create index if not exists stock_1c_active_idx   on public.stock_1c (active, item_name);
 create index if not exists stock_1c_category_idx on public.stock_1c (category);
 
@@ -42,6 +46,10 @@ alter table public.stock_1c      enable row level security;
 alter table public.stock_1c_sync enable row level security;
 
 -- Склад бачить лише адмін: у ньому собівартість.
+-- Успадкована політика «managers read stock» мала умову true, тобто відкривала
+-- весь склад із собівартістю будь-якому авторизованому акаунту, включно з
+-- технічним акаунтом 1С. У коді сайту вона не використовується — прибираємо.
+drop policy if exists "managers read stock" on public.stock_1c;
 drop policy if exists stock_1c_admin on public.stock_1c;
 create policy stock_1c_admin on public.stock_1c for all
   using (public.is_admin()) with check (public.is_admin());

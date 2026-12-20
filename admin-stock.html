@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Промавтоматика · Склад з 1С</title>
+<link rel="stylesheet" href="css/app.css?v=202610271200">
+</head><body>
+<div id="nav"></div>
+<div class="wrap">
+ <div class="top"><div><h1>Склад з 1С</h1>
+  <div class="sub">Залишки, які 1С вивантажує сюди автоматично. Сторінка тільки показує: редагувати склад треба в 1С.</div></div>
+  <button class="btn" id="reload">Оновити</button></div>
+ <div id="msg"></div>
+
+ <div class="card"><h2>Останнє вивантаження</h2>
+  <div id="syncBox" class="muted">Завантаження…</div>
+ </div>
+
+ <div class="card"><h2>Позиції</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+   <input id="q" placeholder="Пошук за назвою або кодом" style="flex:1;min-width:220px">
+   <select id="cat"><option value="">Усі групи</option></select>
+   <select id="st"><option value="act">Тільки в наявності</option><option value="all">Усі, разом із нульовими</option></select>
+  </div>
+  <div style="overflow-x:auto"><table class="edit" id="tbl"><thead><tr>
+   <th>Номенклатура</th><th>Група</th><th>Склад</th><th class="num">Кількість</th><th class="num">Ціна</th><th class="num">Сума</th><th>Оновлено</th>
+  </tr></thead><tbody></tbody></table></div>
+  <div class="disc" id="tot" style="margin-top:12px"></div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js?v=202610271200"></script>
+<script src="js/auth.js?v=202610271200"></script>
+<script>
+let ROWS = [], SYNC = null;
+
+function msg(t, bad) {
+  document.getElementById("msg").innerHTML = t ? `<div class="alert ${bad ? "warn" : "ok"}">${esc(t)}</div>` : "";
+}
+
+async function load() {
+  const r = await sb.from("stock_1c").select("*").order("item_name"),
+        s = await sb.from("stock_1c_sync").select("*").order("started_at", { ascending: false }).limit(1);
+  if (r.error) { msg(r.error.message, true); return; }
+  ROWS = r.data || [];
+  SYNC = (s.data || [])[0] || null;
+
+  const cats = [...new Set(ROWS.map(x => x.category).filter(Boolean))].sort();
+  const sel = document.getElementById("cat"), cur = sel.value;
+  sel.innerHTML = `<option value="">Усі групи</option>` + cats.map(c => `<option>${esc(c)}</option>`).join("");
+  sel.value = cur;
+
+  document.getElementById("syncBox").innerHTML = SYNC
+    ? `<b>${esc(SYNC.sync_id)}</b> · ${SYNC.mode === "full" ? "повний знімок" : "часткове оновлення"} ·
+       прийнято позицій: <b>${nf(SYNC.items_received)}</b>${SYNC.deactivated ? ` · знято із залишків: ${nf(SYNC.deactivated)}` : ""}<br>
+       <span class="muted">${SYNC.finished_at ? fmtDate(SYNC.finished_at) : "ще триває, з " + fmtDate(SYNC.started_at)}</span>`
+    : `<span class="muted">Вивантажень ще не було.</span>`;
+  render();
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase(),
+        cat = document.getElementById("cat").value,
+        st = document.getElementById("st").value;
+  const list = ROWS.filter(r =>
+    (st === "all" || (r.active && Number(r.qty) > 0)) &&
+    (!cat || r.category === cat) &&
+    (!q || (r.item_name || "").toLowerCase().includes(q) || (r.item_code || "").toLowerCase().includes(q)));
+
+  document.querySelector("#tbl tbody").innerHTML = list.length ? list.map(r => {
+    const sum = (Number(r.qty) || 0) * (Number(r.price) || 0);
+    return `<tr${r.active ? "" : ` style="opacity:.5"`}>
+      <td><b>${esc(r.item_name)}</b><br><span class="muted">${esc(r.item_code)}</span></td>
+      <td class="muted">${esc(r.category || "—")}</td>
+      <td class="muted">${esc(r.warehouse || "—")}</td>
+      <td class="num">${nf(r.qty, 0)}${r.unit ? " " + esc(r.unit) : ""}</td>
+      <td class="num">${r.price == null ? "—" : nf(r.price, 2) + " " + esc(r.currency || "UAH")}</td>
+      <td class="num">${r.price == null ? "—" : nf(sum, 2)}</td>
+      <td class="muted">${r.synced_at ? fmtDate(r.synced_at) : "—"}</td></tr>`;
+  }).join("") : `<tr><td colspan="7" class="muted">Нічого не знайдено.</td></tr>`;
+
+  const sum = list.reduce((a, r) => a + (Number(r.qty) || 0) * (Number(r.price) || 0), 0),
+        noPrice = list.filter(r => r.price == null).length;
+  document.getElementById("tot").textContent =
+    `Показано позицій: ${nf(list.length)} · сума за наявними цінами: ${nf(sum, 2)} грн` +
+    (noPrice ? ` · без ціни: ${nf(noPrice)}` : "");
+}
+
+(async () => {
+  const a = await requireAuth("admin"); if (!a) return;
+  ["q", "cat", "st"].forEach(i => document.getElementById(i).oninput = document.getElementById(i).onchange = render);
+  document.getElementById("reload").onclick = load;
+  await load();
+})();
+</script>
+</body></html>

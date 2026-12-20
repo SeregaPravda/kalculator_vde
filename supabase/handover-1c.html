@@ -43,6 +43,23 @@ Authorization: Bearer &lt;access_token&gt;
 }</pre>
 <p style="margin:0 0 22px;font-size:13.5px;color:#7A736D">Відповідь: <code>{ "ok": true, "doc_id": "505939", "action": "created", "items": 2 }</code></p>
 
+<h2 style="font-size:16px;color:#FE5000;margin:0 0 8px">Крок 3. Склад</h2>
+<pre style="background:#F5F4F2;border:1px solid #E3E0DC;border-radius:6px;padding:12px;font-size:13px;overflow-x:auto;margin:0 0 8px">POST /rest/v1/rpc/ingest_1c_stock
+apikey: &lt;apikey&gt;
+Authorization: Bearer &lt;access_token&gt;
+
+{
+  "p_payload": {
+    "sync_id": "2026-10-27T12:00",
+    "mode": "full",
+    "items": [
+      { "item_code": "a1b2c3d4-…", "item_name": "АКБ DEYE SE-F16-С 16 кВт·год",
+        "qty": 5, "price": 94210.50 }
+    ]
+  }
+}</pre>
+<p style="margin:0 0 22px;font-size:13.5px;color:#7A736D">Обов'язкові <code>sync_id</code> (будь-який унікальний рядок вивантаження), <code>item_code</code> (можна GUID з 1С) та <code>item_name</code>. Решта за бажанням: <code>unit</code>, <code>category</code>, <code>warehouse</code>, <code>currency</code>, <code>cost_uah</code>, <code>power_kw</code>. Увесь склад на 1000 позицій іде одним запитом, ліміт — 2000 позицій і 2 МБ. <code>mode: "full"</code> — повний знімок: позиції, яких у ньому не було, автоматично гасяться (нуль залишку), нічого не видаляється. <code>mode: "delta"</code> оновлює тільки передані позиції. Відповідь: <code>{ "ok": true, "items": 1000, "deactivated": 12 }</code>.</p>
+
 <h2 style="font-size:16px;color:#FE5000;margin:0 0 8px">Три правила</h2>
 <ul style="margin:0 0 22px;padding-left:20px">
 <li style="margin-bottom:6px">Обов'язкові тільки <code>doc_id</code> у шапці та <code>item_name</code> у позиції. Решта за бажанням, зайві поля теж приймаються.</li>
@@ -57,7 +74,8 @@ Authorization: Bearer &lt;access_token&gt;
 <ol style="margin:0;padding-left:20px">
 <li style="margin-bottom:5px">Які типи документів шлете і яке <code>doc_type</code> для кожного.</li>
 <li style="margin-bottom:5px">Приклад справжнього JSON по кожному типу.</li>
-<li>Коли вивантажується: за проведенням документа чи за розкладом.</li>
+<li style="margin-bottom:5px">Коли вивантажується: за проведенням документа чи за розкладом.</li>
+<li>Як часто плануєте оновлювати склад і чи є в 1С ціна для кожної позиції. У звичайному звіті «Відомість по товарах на складах» її немає, нам потрібна саме плоска вигрузка: код, назва, залишок, ціна — без рядків-груп.</li>
 </ol>
 
 </div>
