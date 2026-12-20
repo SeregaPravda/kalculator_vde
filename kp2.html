@@ -149,11 +149,11 @@ if (!K || !Array.isArray(K.lines)) {
 const CO = { entity: "ТОВ «Промавтоматика Вінниця»", addr: "м. Вінниця, вул. Хмельницьке шосе, 145",
   phone: "+38 067 433 43 33", email: "info@pa.ua", site: "pa.ua",
   branches: ["Вінниця (центральний офіс)", "Київ", "Дніпро", "Львів", "Хмельницький"] };
-const PROJ = [["Грантдлітоїл", "470 кВт · мережева", "grantdlitoil.jpg"], ["Маяк ПрАТ", "390 кВт · мережева", "mayak.jpg"],
-  ["ЖК Кемпінг Сіті", "345 кВт · мережева", "kemping.jpg"], ["7office", "250 кВт · мережева", "7office.jpg"],
-  ["Лучанка Люкс ТОВ", "200 кВт · мережева", "luchanka.jpg"], ["Швейна фабрика «Лілея» ПрАТ", "150 кВт · мережева", "lileya.jpg"]];
+const PROJ = [["Грантдлітоїл", "470 кВт · мережева", "p_grant.jpg"], ["Жовківчанка ПП", "610 кВт · мережева, наземна", "p_zhovk.jpg"],
+  ["Елеваторне підприємство, Полтавська обл.", "318 кВт · мережева, наземна", "p_elev.jpg"], ["АФ «Нападівська»", "сонячна електростанція 120 кВт + УЗЕ 522 кВт·год", "p_napad.jpg"],
+  ["Готель «Варшава», Львів", "150 кВт · мережева", "p_varsh.jpg"], ["Лучанка Люкс ТОВ", "200 кВт · мережева", "p_luch.jpg"]];
 const LOGO_W = "img/brand/group-white.svg";
-const PH = { roof: "img/projects/luchanka.jpg", ground: "img/projects/grantdlitoil.jpg", about: "img/projects/kemping.jpg", contacts: "img/projects/mayak.jpg" };
+const PH = { roof: "img/kp2/cover_roof.jpg", ground: "img/kp2/cover_ground.jpg", bess: "img/kp2/bess2.jpg", about: "img/kp2/about.jpg", contacts: "img/kp2/contacts.jpg", back: "img/kp2/cover_roof2.jpg" };
 const BOLT = '<svg viewBox="0 0 24 24"><path d="M13.5 1.5 4 13.6h6.6L9.4 22.5 20 9.6h-6.8z" fill="#FE5000"/></svg>';
 const ICO = {
   phone: '<svg class="ico" viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="#FE5000"/></svg>',
@@ -197,8 +197,8 @@ if (hyb && K.bat && K.bat.kwh) specs.push([`${nk(K.bat.kwh)} кВт·год`, `�
 if (G) specs.push([`${nf(Math.round(G.annual / 1000))} МВт·год`, "орієнтовна генерація за рік"]);
 if (bess && U) specs.push([`${nf(U.qty)} шт`, `блоки ${esc(U.model || "")}`]);
 pages.push(`<section class="page">
-  <div class="bg" style="background-image:url('${K.place === "ground" ? PH.ground : PH.roof}')"></div>
-  <div class="shade" style="background:linear-gradient(180deg,rgba(23,20,18,.72) 0%,rgba(23,20,18,.22) 20%,rgba(23,20,18,.5) 34%,rgba(23,20,18,.86) 58%,rgba(23,20,18,.97) 100%)"></div>
+  <div class="bg" style="background-image:url('${bess ? PH.bess : K.place === "ground" ? PH.ground : PH.roof}')"></div>
+  <div class="shade" style="background:linear-gradient(180deg,rgba(23,20,18,.7) 0%,rgba(23,20,18,.15) 18%,rgba(23,20,18,.42) 33%,rgba(23,20,18,.62) 48%,rgba(23,20,18,.9) 66%,rgba(23,20,18,.97) 100%)"></div>
   <div class="in">
     <div class="top"><img class="logo" src="${LOGO_W}" alt="Група Промавтоматика"><div class="tag">№ ${esc(K.num)}<br>від ${esc(K.date)}</div></div>
     <div class="cv-mid">
@@ -303,7 +303,7 @@ pages.push(`<section class="page"><div class="in">
 /* 5. Реалізовані проєкти */
 pages.push(`<section class="page"><div class="in">
   ${head("Реалізовані проєкти", "Станції, що вже працюють")}
-  <div class="pgrid">${PROJ.map(p => `<div><div class="ph" style="background-image:url('img/projects/${p[2]}')"></div><b>${esc(p[0])}</b><small>${esc(p[1])}</small></div>`).join("")}</div>
+  <div class="pgrid">${PROJ.map(p => `<div><div class="ph" style="background-image:url('img/kp2/${p[2]}')"></div><b>${esc(p[0])}</b><small>${esc(p[1])}</small></div>`).join("")}</div>
 </div>${foot()}</section>`);
 
 /* 6. Наступні кроки та контакти */
@@ -329,7 +329,7 @@ pages.push(`<section class="page">
 
 /* Задня обкладинка — лише для парного друку */
 if (pages.length % 2) pages.push(`<section class="page">
-  <div class="bg" style="background-image:url('${PH.roof}')"></div>
+  <div class="bg" style="background-image:url('${PH.back}')"></div>
   <div class="shade" style="background:rgba(23,20,18,.9)"></div>
   <div style="position:absolute;left:0;right:0;top:450px;display:flex;flex-direction:column;align-items:center;gap:26px">
     <img src="${LOGO_W}" alt="Група Промавтоматика" style="height:54px">
