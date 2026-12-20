@@ -2,12 +2,12 @@
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
-<link rel="stylesheet" href="css/app.css?v=202610271200">
+<link rel="stylesheet" href="css/app.css?v=202612210300">
 </head><body>
 <div id="nav"></div>
 <div id="app"><div class="wrap">
 <div class="top">
-  <div><h1>Калькулятор індикативних КП</h1>
+  <div><img src="img/brand/group-dark.svg" alt="Група Промавтоматика" style="height:30px;width:auto;display:block;margin-bottom:10px"><h1>Калькулятор індикативних КП</h1>
        <div class="sub">Орієнтовний розрахунок генерації та вартості СЕС · вебверсія 3.0</div></div>
   <button class="btn" onclick="printOffer()">Сформувати КП</button>
 </div>
@@ -748,7 +748,7 @@ function buildOffer() {
 
   $("offer").innerHTML = `
 <div class="pg cov">
- <div class="lgrow"><span class="lg1">Група</span><span class="lg2">ПРОМАВТОМАТИКА</span></div>
+ <div class="lgrow"><img src="img/brand/group-dark.svg" alt="Група Промавтоматика"></div>
  <div class="bighead">ВІДНОВЛЮВАЛЬНІ ДЖЕРЕЛА<br>ЕЛЕКТРОЕНЕРГІЇ</div>
  <div class="covsub">Сонячні електростанції та системи накопичення енергії</div>
  <div class="photoband" style="${PHOTO ? `background-image:url('${PHOTO}')` : ""}"></div>
@@ -1106,7 +1106,8 @@ function setBomEngine(e) {
     $("bomCard").style.display = "";
     document.querySelectorAll(".bom-mode").forEach(b =>
       b.addEventListener("click", () => setBomEngine(b.dataset.engine)));
-    setBomEngine("legacy");
+    setBomEngine("bom");
+    document.querySelector(".top .sub").innerHTML = "<b style=\"color:var(--o)\">Версія 2 · пілот</b> · КП за складом 1С і новим шаблоном";
   }
   $("mgrLine").textContent = `${ME.full_name} · ${ME.position || ""} · ${ME.filial} · ${ME.phone || ""} · ${ME.email || a.session.user.email}`;
   await loadBatteryModels();
