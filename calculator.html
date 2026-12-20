@@ -37,7 +37,7 @@
   <div class="pvonly"><label class="f">Фотомодуль</label><select id="fPanel"></select>
     <div class="hint" id="panHint"></div></div>
   <div class="pvonly"><label class="f">Тариф на е/е, грн/кВт·год</label><input type="number" id="fTariff" value="8" step="0.01"></div>
-  <div class="pvonly"><label class="f">Додати систему накопичення</label>
+  <div class="pvonly" id="uzeAddBox"><label class="f">Додати систему накопичення</label>
     <div class="seg" id="segUze"><button data-v="no" class="on">Без УЗЕ</button><button data-v="yes">Додати УЗЕ</button></div></div>
   <div class="uzeonly hide"><label class="f">Тип рішення УЗЕ</label><select id="fUzeKind"></select></div>
   <div class="uzeonly hide"><label class="f">УЗЕ — модель</label><select id="fUze"></select>
@@ -277,12 +277,14 @@ function segLite(id, key) {
 }
 function syncVisibility() {
   const isB = S.type === "bess", isH = S.type === "hybrid";
-  const uzeOn = isB || S.addUze === "yes";
+  const uzeOn = uzeActive();
   document.querySelectorAll(".pvonly").forEach(e => e.classList.toggle("hide", isB));
+  /* УЗЕ додається лише до мережевої станції; гібрид комплектується АКБ */
+  $("uzeAddBox").classList.toggle("hide", S.type !== "network");
   document.querySelectorAll(".hybonly").forEach(e => e.classList.toggle("hide", !isH));
   document.querySelectorAll(".uzeonly").forEach(e => e.classList.toggle("hide", !uzeOn));
 }
-const uzeActive = () => S.type === "bess" || S.addUze === "yes";
+const uzeActive = () => S.type === "bess" || (S.type === "network" && S.addUze === "yes");
 function fillUze() {
   const kinds = [...new Set(D.uze.map(u => u.kind))];
   if (!$("fUzeKind").options.length)
@@ -380,7 +382,7 @@ function applyEconomics() {
 }
 function requestPrice() {
   clearTimeout(priceTimer);
-  if (S.type === "bess" || !(CFG.kwp > 0)) { PR = null; PRICE_PENDING = false; applyEconomics(); render(); return; }
+  if (S.type === "bess" || !(CFG.kwp > 0)) { PR = null; PRICE_PENDING = false; applyEconomics(); render(); requestBom(); return; }
   PRICE_PENDING = true;
   priceTimer = setTimeout(async () => {
     const seq = ++priceSeq;
@@ -969,7 +971,13 @@ function bomParams() {
     panel_w: Number($("fPanel").value) || 615,
     inverter_ac_kw: Number($("fInvKw").value) || 0,
     inverter_qty: Number($("fInvQty").value) || 0,
-    uze_qty: CFG.UZ && CFG.UZ.qty ? CFG.UZ.qty : 0
+    placement: S.place === "ground" ? "ground" : "roof",
+    uze_id: CFG.UZ && CFG.UZ.qty ? CFG.UZ.id : null,
+    uze_qty: CFG.UZ && CFG.UZ.qty ? CFG.UZ.qty : 0,
+    battery_kwh: S.type === "hybrid" ? Number($("fBatKwh").value) || 0 : 0,
+    battery_model: S.type === "hybrid" && S.batModel ? S.batModel : null,
+    fx_usd: Number($("fFx").value) || null,
+    fx_eur: Number($("fFxEur").value) || null
   };
 }
 
@@ -1006,18 +1014,25 @@ function renderBom(q) {
       <tr><th>Найменування</th><th>Од.</th><th class="n">К-сть</th><th class="n">Сума з ПДВ</th></tr>
       ${cl}
       <tr><td class="tot" colspan="3">Разом з ПДВ ${q.vat_pct}%</td><td class="n tot">${uah(q.total_vat)}</td></tr>
-      <tr><td colspan="3">За кіловат, з ПДВ</td><td class="n">${uah(q.uah_per_kw_vat)}</td></tr>
+      ${q.system_type === "bess"
+        ? `<tr><td colspan="3">За кВт·год ємності, з ПДВ</td><td class="n">${uah(q.uah_per_kwh_vat)}</td></tr>`
+        : `<tr><td colspan="3">За кіловат, з ПДВ</td><td class="n">${uah(q.uah_per_kw_vat)}</td></tr>`}
     </table>
 
     <div class="hint" style="margin:14px 0 6px"><b>Внутрішні цифри</b> — клієнт їх не бачить</div>
     <table>
-      <tr><td>Фотомодулів</td><td class="n tot">${q.panels} шт</td></tr>
+      ${q.system_type === "bess"
+        ? `<tr><td>Ємність УЗЕ</td><td class="n tot">${Number(q.uze_kwh).toLocaleString("uk-UA")} кВт·год / ${Number(q.uze_kw).toLocaleString("uk-UA")} кВт</td></tr>`
+        : `<tr><td>Фотомодулів</td><td class="n tot">${q.panels} шт</td></tr>
       <tr><td>Встановлена потужність</td><td class="n tot">${q.dc_kwp} кВт</td></tr>
+      <tr><td>Кріплення</td><td class="n">${q.placement === "ground" ? "наземне" : "дахове"} · ${esc(q.mount_kit || "")}</td></tr>`}
+      ${q.battery_qty ? `<tr><td>Акумуляторні батареї</td><td class="n">${q.battery_qty} шт</td></tr>` : ""}
+      ${q.uze_kwh > 0 && q.system_type !== "bess" ? `<tr><td>УЗЕ до станції</td><td class="n">${Number(q.uze_kwh).toLocaleString("uk-UA")} кВт·год</td></tr>` : ""}
       <tr><td>Собівартість обладнання, без ПДВ</td><td class="n">${uah(q.cost_goods)}</td></tr>
       <tr><td>Мінімальна продажна (стоп ціна)</td><td class="n">${uah(q.floor_goods)}</td></tr>
       <tr><td>Роботи, доставка, проєктування (${q.works_pct}%)</td><td class="n">${uah(q.works)}</td></tr>
       <tr><td class="tot">Разом без ПДВ</td><td class="n tot">${uah(q.total_uah)}</td></tr>
-      <tr><td>За кіловат, без ПДВ</td><td class="n">${uah(q.uah_per_kw)}</td></tr>
+      ${q.system_type === "bess" ? "" : `<tr><td>За кіловат, без ПДВ</td><td class="n">${uah(q.uah_per_kw)}</td></tr>`}
     </table>
     <div class="hint" style="margin:12px 0 6px">Повна специфікація зі складу — ${(q.lines || []).length} позицій</div>
     <table>
@@ -1029,7 +1044,7 @@ function renderBom(q) {
 
 async function requestBom() {
   if (!BOM_ALLOWED || BOM_ENGINE !== "bom") { renderBom(null); return; }
-  if (!(CFG.kwp > 0) || S.type === "bess") { renderBom(null); return; }
+  if (S.type === "bess" ? !(CFG.UZ && CFG.UZ.qty) : !(CFG.kwp > 0)) { renderBom(null); return; }
   const seq = ++bomSeq;
   $("bomOut").innerHTML = `<div class="hint">Рахую за складом 1С…</div>`;
   const { data, error } = await sb.rpc("calculate_quote", { p: bomParams(), do_log: false });
