@@ -2,7 +2,7 @@
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
-<link rel="stylesheet" href="css/app.css?v=202610270932">
+<link rel="stylesheet" href="css/app.css?v=202610271200">
 </head><body>
 <div id="nav"></div>
 <div id="app"><div class="wrap">
@@ -86,6 +86,26 @@
 <div style="height:16px"></div>
 <div id="warnBox"></div>
 
+<!-- Пілот: розрахунок від складу матеріалів. Видно лише акаунтам із calc_engine_access. -->
+<div class="card" id="bomCard" style="display:none">
+  <h2>Режим розрахунку</h2>
+  <div class="hint" style="margin-bottom:10px">Пілот. Видно лише вам — менеджери бачать звичайний розрахунок.</div>
+  <div id="bomSeg" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="bom-mode" data-engine="legacy">Ставка за кВт</button>
+    <button type="button" class="bom-mode" data-engine="bom">Склад 1С</button>
+  </div>
+  <div id="bomOut" style="margin-top:14px"></div>
+</div>
+<style>
+  .bom-mode{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font:inherit}
+  .bom-mode[aria-pressed="true"]{background:var(--o);color:#fff;border-color:var(--o)}
+  #bomOut table{width:100%;border-collapse:collapse;font-size:13px}
+  #bomOut th,#bomOut td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+  #bomOut td.n,#bomOut th.n{text-align:right;white-space:nowrap}
+  #bomOut .tot{font-weight:700}
+  #bomOut .src{color:var(--muted);font-size:12px}
+</style>
+
 <div class="card pvonly"><h2>Генерація по місяцях</h2>
  <div style="font-size:12px;color:var(--muted);margin-bottom:6px">кВт·год за місяць</div>
  <div class="chartbox"><div id="chart"></div></div>
@@ -117,11 +137,11 @@
 <div class="tip" id="tip"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=202610270932"></script>
-<script src="js/auth.js?v=202610270932"></script>
-<script src="js/calc_engine.js?v=202610270932"></script>
-<script src="js/data.js?v=202610270932"></script>
-<script src="js/photo.js?v=202610270932"></script>
+<script src="js/config.js?v=202610271200"></script>
+<script src="js/auth.js?v=202610271200"></script>
+<script src="js/calc_engine.js?v=202610271200"></script>
+<script src="js/data.js?v=202610271200"></script>
+<script src="js/photo.js?v=202610271200"></script>
 <script>
 const $ = i => document.getElementById(i);
 /* ПДВ: матриця цін і ціни УЗЕ зберігаються з ПДВ; «без ПДВ» ділить підсумок на 1,2 */
@@ -369,6 +389,7 @@ function requestPrice() {
     PRICE_PENDING = false;
     if (error) { PR = null; R.warnings.unshift("Не вдалося отримати ціну з сервера: " + error.message); applyEconomics(); render(); return; }
     applyQuote(data); applyEconomics(); render();
+    requestBom();                                  // пілот: паралельний розрахунок від складу
   }, 250);
 }
 
@@ -935,10 +956,113 @@ $("fUzeKwh").addEventListener("input", () => { if (!manualUze) autoPickUze(); ru
 ["mClient", "mCity", "mValid", "mVideo"]
   .forEach(id => $(id).addEventListener("input", buildOffer));
 
+/* ---------------------------------------- пілот: розрахунок від складу 1С */
+let BOM_ALLOWED = false;
+let BOM_ENGINE  = "legacy";
+let bomSeq = 0;
+
+function bomParams() {
+  return {
+    engine: "bom",
+    system_type: S.type,
+    installed_dc_kwp: CFG.kwp,
+    panel_w: Number($("fPanel").value) || 615,
+    inverter_ac_kw: Number($("fInvKw").value) || 0,
+    inverter_qty: Number($("fInvQty").value) || 0,
+    uze_qty: CFG.UZ && CFG.UZ.qty ? CFG.UZ.qty : 0
+  };
+}
+
+const uah = n => Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + " грн";
+
+function renderBom(q) {
+  const box = $("bomOut");
+  if (!q) { box.innerHTML = ""; return; }
+  if (q.ok === false) {
+    box.innerHTML = `<div class="alert warn"><b>Нетипове рішення.</b> ${esc(q.reason || "")}<br>
+      Ціна не формується — потрібен прорахунок інженера з указаними параметрами.</div>`;
+    return;
+  }
+  const w = (q.warnings || []).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("");
+  const rows = (q.lines || []).map(l => `<tr>
+      <td>${esc(l.name)}</td>
+      <td class="n">${Number(l.qty).toLocaleString("uk-UA")}</td>
+      <td>${esc(l.unit)}</td>
+      <td class="n">${Number(l.cost_unit).toLocaleString("uk-UA", { minimumFractionDigits: 2 })}</td>
+      <td class="n">${l.floor_unit == null ? '<span class="src">немає</span>'
+          : Number(l.floor_unit).toLocaleString("uk-UA", { maximumFractionDigits: 2 })}</td>
+      <td class="n">${uah(l.cost_sum)}</td>
+    </tr>`).join("");
+  const cl = (q.client_lines || []).map(l => `<tr>
+      <td>${esc(l.name)}</td>
+      <td>${esc(l.unit || "")}</td>
+      <td class="n">${Number(l.qty).toLocaleString("uk-UA")}</td>
+      <td class="n">${uah(l.sum_vat)}</td>
+    </tr>`).join("");
+
+  box.innerHTML = `${w}
+    <div class="hint" style="margin:0 0 6px"><b>Індикативна пропозиція — як її побачить клієнт</b></div>
+    <table>
+      <tr><th>Найменування</th><th>Од.</th><th class="n">К-сть</th><th class="n">Сума з ПДВ</th></tr>
+      ${cl}
+      <tr><td class="tot" colspan="3">Разом з ПДВ ${q.vat_pct}%</td><td class="n tot">${uah(q.total_vat)}</td></tr>
+      <tr><td colspan="3">За кіловат, з ПДВ</td><td class="n">${uah(q.uah_per_kw_vat)}</td></tr>
+    </table>
+
+    <div class="hint" style="margin:14px 0 6px"><b>Внутрішні цифри</b> — клієнт їх не бачить</div>
+    <table>
+      <tr><td>Фотомодулів</td><td class="n tot">${q.panels} шт</td></tr>
+      <tr><td>Встановлена потужність</td><td class="n tot">${q.dc_kwp} кВт</td></tr>
+      <tr><td>Собівартість обладнання, без ПДВ</td><td class="n">${uah(q.cost_goods)}</td></tr>
+      <tr><td>Мінімальна продажна (стоп ціна)</td><td class="n">${uah(q.floor_goods)}</td></tr>
+      <tr><td>Роботи, доставка, проєктування (${q.works_pct}%)</td><td class="n">${uah(q.works)}</td></tr>
+      <tr><td class="tot">Разом без ПДВ</td><td class="n tot">${uah(q.total_uah)}</td></tr>
+      <tr><td>За кіловат, без ПДВ</td><td class="n">${uah(q.uah_per_kw)}</td></tr>
+    </table>
+    <div class="hint" style="margin:12px 0 6px">Повна специфікація зі складу — ${(q.lines || []).length} позицій</div>
+    <table>
+      <tr><th>Позиція</th><th class="n">К-сть</th><th>Од.</th><th class="n">Собівартість</th><th class="n">Стоп ціна</th><th class="n">Сума</th></tr>
+      ${rows}
+    </table>
+    <div class="hint" style="margin-top:10px">${esc(q.note || "")}</div>`;
+}
+
+async function requestBom() {
+  if (!BOM_ALLOWED || BOM_ENGINE !== "bom") { renderBom(null); return; }
+  if (!(CFG.kwp > 0) || S.type === "bess") { renderBom(null); return; }
+  const seq = ++bomSeq;
+  $("bomOut").innerHTML = `<div class="hint">Рахую за складом 1С…</div>`;
+  const { data, error } = await sb.rpc("calculate_quote", { p: bomParams(), do_log: false });
+  if (seq !== bomSeq) return;
+  if (error) { $("bomOut").innerHTML = `<div class="alert warn">Помилка: ${esc(error.message)}</div>`; return; }
+  if (!data || data.engine !== "bom") {
+    $("bomOut").innerHTML = `<div class="alert warn">Сервер повернув звичайний розрахунок — немає доступу до режиму.</div>`;
+    return;
+  }
+  renderBom(data);
+}
+
+function setBomEngine(e) {
+  BOM_ENGINE = e;
+  document.querySelectorAll(".bom-mode").forEach(b =>
+    b.setAttribute("aria-pressed", String(b.dataset.engine === e)));
+  requestBom();
+}
+
 /* ------------------------------------------------------------- старт */
 (async () => {
   const a = await requireAuth(); if (!a) return;
   ME = a.profile; IS_ADMIN = ME.role === "admin";
+  try {
+    const { data: ok } = await sb.rpc("calc_engine_allowed");
+    BOM_ALLOWED = ok === true;
+  } catch (e) { BOM_ALLOWED = false; }
+  if (BOM_ALLOWED) {
+    $("bomCard").style.display = "";
+    document.querySelectorAll(".bom-mode").forEach(b =>
+      b.addEventListener("click", () => setBomEngine(b.dataset.engine)));
+    setBomEngine("legacy");
+  }
   $("mgrLine").textContent = `${ME.full_name} · ${ME.position || ""} · ${ME.filial} · ${ME.phone || ""} · ${ME.email || a.session.user.email}`;
   await loadBatteryModels();
   const uzeErr = await loadUzePrices();
