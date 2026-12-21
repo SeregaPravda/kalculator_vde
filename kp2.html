@@ -24,7 +24,7 @@ html,body{margin:0;background:#4a4542;font-family:Montserrat,Arial,sans-serif;-w
 .h1 em{font-style:normal;color:var(--o)}
 .h2{font:800 29px/1.18 Montserrat,Arial;margin:12px 0 0;letter-spacing:-.005em}
 .lead{font:400 13.5px/1.65 Montserrat,Arial;color:var(--txt);margin:14px 0 0}
-.foot{position:absolute;left:58px;right:58px;bottom:26px;display:flex;justify-content:space-between;font:600 9px/1 Montserrat,Arial;letter-spacing:.14em;text-transform:uppercase;color:#8D857F}
+.foot{position:absolute;left:58px;right:58px;bottom:26px;display:flex;justify-content:space-between;font:600 10px/1 Montserrat,Arial;letter-spacing:.14em;text-transform:uppercase;color:#8D857F}
 .foot b{color:var(--o);font-weight:700}
 .rule{width:46px;height:3px;background:var(--o);margin-top:18px}
 .ico{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:7px}
@@ -35,7 +35,7 @@ html,body{margin:0;background:#4a4542;font-family:Montserrat,Arial,sans-serif;-w
 .cv-specs b{display:block;font:800 23px/1.1 Montserrat,Arial;white-space:nowrap}
 .cv-specs small{display:block;font:500 10px/1.45 Montserrat,Arial;color:var(--mist);margin-top:6px}
 .cv-low{position:absolute;left:58px;right:58px;bottom:86px;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:end}
-.cv-client small,.mgr small{display:block;font:700 9.5px/1 Montserrat,Arial;letter-spacing:.18em;text-transform:uppercase;color:var(--o);margin-bottom:9px}
+.cv-client small,.mgr small{display:block;font:700 10px/1 Montserrat,Arial;letter-spacing:.18em;text-transform:uppercase;color:var(--o);margin-bottom:9px}
 .cv-client b{display:block;font:700 18px/1.3 Montserrat,Arial}
 .cv-client span{display:block;font:400 12.5px/1.6 Montserrat,Arial;color:var(--txt);margin-top:3px}
 .mgr{background:rgba(23,20,18,.72);border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--o);padding:16px 18px}
@@ -57,7 +57,7 @@ html,body{margin:0;background:#4a4542;font-family:Montserrat,Arial,sans-serif;-w
 .chips span.o{background:var(--o);border-color:var(--o)}
 .brs{margin-top:24px;font:500 12px/1.7 Montserrat,Arial;color:var(--txt)}
 .brs b{color:#fff}
-.cl-title{font:700 9.5px/1 Montserrat,Arial;letter-spacing:.18em;text-transform:uppercase;color:var(--o);margin-top:30px}
+.cl-title{font:700 10px/1 Montserrat,Arial;letter-spacing:.18em;text-transform:uppercase;color:var(--o);margin-top:30px}
 .clients{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .clients div{background:#fff;height:52px;background-size:contain;background-repeat:no-repeat;background-position:center;background-origin:content-box;padding:7px 12px}
 /* генерація */
@@ -72,7 +72,7 @@ html,body{margin:0;background:#4a4542;font-family:Montserrat,Arial,sans-serif;-w
 .note{font:400 10px/1.55 Montserrat,Arial;color:var(--mute);margin-top:12px}
 /* кошторис */
 .est{width:100%;border-collapse:collapse;margin-top:22px;font:500 11.5px/1.4 Montserrat,Arial}
-.est th{font:700 9px/1.2 Montserrat,Arial;letter-spacing:.12em;text-transform:uppercase;color:var(--mist);text-align:left;padding:0 8px 9px;border-bottom:1px solid rgba(255,255,255,.3)}
+.est th{font:700 10px/1.2 Montserrat,Arial;letter-spacing:.12em;text-transform:uppercase;color:var(--mist);text-align:left;padding:0 8px 9px;border-bottom:1px solid rgba(255,255,255,.3)}
 .est td{padding:8px 8px;border-bottom:1px solid rgba(255,255,255,.1);vertical-align:top;color:var(--txt)}
 .est td.n,.est th.n{text-align:right;white-space:nowrap}
 .est td.no{color:var(--o);font-weight:700;width:26px}
@@ -94,7 +94,7 @@ html,body{margin:0;background:#4a4542;font-family:Montserrat,Arial,sans-serif;-w
 /* контакти */
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:26px}
 .steps div{background:rgba(23,20,18,.78);border-top:3px solid var(--o);padding:14px 14px 16px;font:600 12px/1.45 Montserrat,Arial;min-height:104px}
-.steps small{display:block;font:700 9.5px/1 Montserrat,Arial;letter-spacing:.16em;color:var(--o);margin-bottom:10px}
+.steps small{display:block;font:700 10px/1 Montserrat,Arial;letter-spacing:.16em;color:var(--o);margin-bottom:10px}
 .ct-low{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
 .ct-end{position:absolute;left:58px;right:58px;bottom:62px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(255,255,255,.16);padding-top:22px}
 .ct-end span{font:600 11px/1.6 Montserrat,Arial;color:var(--mist);letter-spacing:.06em;text-align:right}
@@ -182,7 +182,7 @@ const DISC = "Пропозиція індикативна і не є фінал�
 
 /* ---------- сторінки ---------- */
 const pages = [];
-const foot = () => `<div class="foot"><span>Група «Промавтоматика» · ${CO.site}</span><span>КП № ${esc(K.num)} · <b>{{P}}</b></span></div>`;
+const foot = () => `<div class="foot"><span>Група «Промавтоматика» · ${CO.site}</span><span>КП № ${esc(K.num)}</span></div>`;
 const head = (eb, h) => `<div class="top"><img class="logo sm" src="${LOGO_W}" alt="Група Промавтоматика"><div class="tag">Індикативна пропозиція<br>№ ${esc(K.num)} від ${esc(K.date)}</div></div>
   <div style="margin-top:44px" class="eyebrow">${eb}</div><h2 class="h2">${h}</h2><div class="rule"></div>`;
 
@@ -321,7 +321,7 @@ pages.push(`<section class="page">
   <div class="ct-low">
     <div class="mgr"><small>Ваш менеджер</small><b>${esc(K.mgr.name)}</b><div class="r">${esc([K.mgr.role, K.mgr.branch].filter(Boolean).join(" · "))}</div>
       <div class="c">${K.mgr.phone ? `<div>${ICO.phone}${esc(intl(K.mgr.phone))}</div>` : ""}${K.mgr.email ? `<div>${ICO.mail}${esc(K.mgr.email)}</div>` : ""}</div></div>
-    <div class="office"><small class="eyebrow" style="font-size:9.5px;display:block;margin-bottom:9px">Офіс</small><b>${CO.entity}</b><div class="r">${CO.addr}</div>
+    <div class="office"><small class="eyebrow" style="font-size:10px;display:block;margin-bottom:9px">Офіс</small><b>${CO.entity}</b><div class="r">${CO.addr}</div>
       <div class="c"><div>${ICO.phone}${CO.phone}</div><div>${ICO.mail}${CO.email} &nbsp; ${ICO.web}${CO.site}</div></div></div>
   </div>
   <div class="ct-end"><img class="logo" src="${LOGO_W}" alt="Група Промавтоматика"><span>Вінниця · Київ · Дніпро · Львів · Хмельницький<br>www.${CO.site}</span></div>
@@ -338,7 +338,7 @@ if (pages.length % 2) pages.push(`<section class="page">
   </div></section>`);
 
 const T = pages.length;
-$("pages").innerHTML = pages.map((p, i) => p.replace("{{P}}", String(i + 1).padStart(2, "0") + " / " + String(T).padStart(2, "0"))).join("");
+$("pages").innerHTML = pages.join("");
 $("kpNum").textContent = "КП № " + K.num + (K.client ? " · " + K.client : "");
 document.title = "КП " + K.num + (K.client ? " · " + K.client : "");
 

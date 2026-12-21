@@ -51,6 +51,7 @@ tfoot td{font-weight:bold;background:#FDF1EA;border-top:2px solid var(--o)}
 
 /* ---------------- друкована пропозиція ---------------- */
 #offer{display:none}
+#offer,#offer table,#offer th,#offer td{font-family:Montserrat,Arial,Helvetica,sans-serif}
 @media print{
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
   html,body{background:#fff}
@@ -181,3 +182,63 @@ input[readonly]{background:#f3f1ef;color:#6b6663;cursor:default}
 /* Перемикач типу АКБ: різниця в ціні дрібним написом на неактивному варіанті */
 #segBat button{display:inline-flex;align-items:baseline;justify-content:center;gap:6px}.lnkAuto{margin-left:8px;font-size:10px;font-weight:bold;letter-spacing:.06em;color:var(--o);text-decoration:none;border-bottom:1px dotted var(--o)}
 .lnkAuto:hover{border-bottom-style:solid}
+
+/* ================= Перемикач «Нова версія» (видно лише учасникам пілоту) ================= */
+.topr{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.vsw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.vsw-l{font-size:12px;font-weight:bold;color:var(--muted);letter-spacing:.02em}
+.vsw input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.vsw-t{position:relative;width:74px;height:36px;border-radius:999px;background:#E9E7E4;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.14),0 1px 0 #fff;transition:background .25s}
+.vsw-k{position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;background:#F7F6F4;
+  box-shadow:0 2px 5px rgba(0,0,0,.22),inset 0 1px 0 #fff;transition:left .25s;
+  display:flex;align-items:center;justify-content:center;font:800 9px/1 Arial,sans-serif;color:#B3AEA9;letter-spacing:.02em}
+.vsw-k::after{content:"OFF"}
+.vsw input:checked+.vsw-t{background:linear-gradient(90deg,#16C42F,#2FD84A)}
+.vsw input:checked+.vsw-t .vsw-k{left:41px}
+.vsw input:checked+.vsw-t .vsw-k::after{content:"ON"}
+.vsw input:focus-visible+.vsw-t{outline:2px solid var(--o);outline-offset:2px}
+
+/* ================= Нова версія сайту (body.v2) — стиль КП V2 =================
+   Клас v2 ставиться лише акаунтам пілоту з увімкненим перемикачем; решта бачить поточний вигляд. */
+body.v2{--bg:#F3F1EE;--line:#E6E1DB;--muted:#857C75;--ink:#171412;
+  font-family:Montserrat,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+body.v2 .nav{background:var(--ink);border:0;padding:14px 28px;margin:0}
+body.v2 .nav .links a{color:#D8D2CC;font-weight:600;border-radius:999px;padding:8px 16px}
+body.v2 .nav .links a.on{background:var(--o);color:#fff}
+body.v2 .nav .who{color:#A79F98}
+body.v2 .nav .who a{color:#FF8A4C}
+body.v2 .wrap{max-width:1180px;padding:28px 28px 40px}
+body.v2 .top{background:var(--ink);color:#fff;border-radius:22px;padding:26px 30px;margin-bottom:20px;
+  background-image:radial-gradient(120% 140% at 100% 0%,rgba(254,80,0,.28) 0%,rgba(254,80,0,0) 55%)}
+body.v2 h1{font-size:26px;font-weight:800;letter-spacing:-.01em;color:#fff}
+body.v2 .top .sub{color:#B9B1AA;font-size:12.5px;margin-top:4px}
+body.v2 .vsw-l{color:#D8D2CC}
+body.v2 .vsw-t{background:#3A3431;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)}
+body.v2 .btn{border-radius:999px;padding:13px 28px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 20px rgba(254,80,0,.28)}
+body.v2 .card{border:0;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(23,20,18,.04),0 10px 30px rgba(23,20,18,.06)}
+body.v2 .card>h2{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--o);margin-bottom:16px}
+body.v2 label.f{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+body.v2 input,body.v2 select{border-radius:12px;border-color:var(--line);padding:11px 12px;background:#FBFAF9;font-weight:500}
+body.v2 .seg{border:0;background:#EFECE8;border-radius:999px;padding:4px;gap:4px}
+body.v2 .seg button{background:transparent;border-radius:999px;font-weight:600;color:#5E5651;padding:8px 6px}
+body.v2 .seg button.on{background:var(--ink);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+body.v2 .hero{background:var(--ink);border-radius:22px;padding:28px 30px;position:relative;overflow:hidden}
+body.v2 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(254,80,0,.45),rgba(254,80,0,0) 70%)}
+body.v2 .hero .p{font-size:40px;font-weight:800;color:var(--o);letter-spacing:-.01em}
+body.v2 .hero .s{color:#CFC8C1;font-weight:500}
+body.v2 .kpis{border:0;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(23,20,18,.06);margin-bottom:20px}
+body.v2 .kpi{border-color:#F0ECE8;padding:18px 20px}
+body.v2 .kpi .v{font-weight:800;font-size:24px}
+body.v2 .kpi .l{font-weight:500}
+body.v2 th{background:transparent;color:var(--muted);border-bottom:2px solid var(--ink);font-weight:700;letter-spacing:.1em}
+body.v2 td{border-color:#EEE9E4}
+body.v2 tfoot td{background:#FFF1E8}
+body.v2 .alert{border-radius:12px}
+body.v2 .acc{font-weight:700}
+body.v2 .advh{font-weight:700;letter-spacing:.14em}
+body.v2 #bomOut table{font-size:13px}
+body.v2 #bomOut th{color:var(--muted)}
+body.v2 #bomOut .tot{color:var(--ink)}
+body.v2 .disc{border-left-color:var(--o)}

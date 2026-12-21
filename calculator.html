@@ -2,14 +2,23 @@
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
-<link rel="stylesheet" href="css/app.css?v=202612210300">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=202612210400">
+<script>try{if(localStorage.getItem("calc_v2_ok")==="1"&&localStorage.getItem("calc_v2")!=="0"){document.documentElement.className="v2pre"}}catch(e){}</script>
 </head><body>
+<script>if(document.documentElement.className==="v2pre")document.body.classList.add("v2")</script>
 <div id="nav"></div>
 <div id="app"><div class="wrap">
 <div class="top">
   <div><h1>Калькулятор індикативних КП</h1>
        <div class="sub">Орієнтовний розрахунок генерації та вартості СЕС · вебверсія 3.0</div></div>
-  <button class="btn" onclick="printOffer()">Сформувати КП</button>
+  <div class="topr">
+    <label class="vsw" id="verSw" style="display:none" title="Перемикає калькулятор між поточною і новою версією. Видно лише учасникам пілоту.">
+      <span class="vsw-l">Нова версія</span>
+      <input type="checkbox" id="verChk"><span class="vsw-t"><span class="vsw-k"></span></span>
+    </label>
+    <button class="btn" onclick="printOffer()">Сформувати КП</button>
+  </div>
 </div>
 
 <div class="card"><h2>Параметри станції</h2>
@@ -88,17 +97,10 @@
 
 <!-- Пілот: розрахунок від складу матеріалів. Видно лише акаунтам із calc_engine_access. -->
 <div class="card" id="bomCard" style="display:none">
-  <h2>Режим розрахунку</h2>
-  <div class="hint" style="margin-bottom:10px">Пілот. Видно лише вам — менеджери бачать звичайний розрахунок.</div>
-  <div id="bomSeg" style="display:flex;gap:8px;flex-wrap:wrap">
-    <button type="button" class="bom-mode" data-engine="legacy">Ставка за кВт</button>
-    <button type="button" class="bom-mode" data-engine="bom">Склад 1С</button>
-  </div>
-  <div id="bomOut" style="margin-top:14px"></div>
+  <h2>Кошторис за складом 1С</h2>
+  <div id="bomOut"></div>
 </div>
 <style>
-  .bom-mode{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font:inherit}
-  .bom-mode[aria-pressed="true"]{background:var(--o);color:#fff;border-color:var(--o)}
   #bomOut table{width:100%;border-collapse:collapse;font-size:13px}
   #bomOut th,#bomOut td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
   #bomOut td.n,#bomOut th.n{text-align:right;white-space:nowrap}
@@ -1021,6 +1023,13 @@ function renderBom(q) {
       Ціна не формується — потрібен прорахунок інженера з указаними параметрами.</div>`;
     return;
   }
+  if (document.body.classList.contains("v2")) {
+    $("heroPrice").textContent = uah(q.total_vat) + " з ПДВ";
+    $("heroPrice").title = "Кошторис за складом 1С, ПДВ " + q.vat_pct + "%";
+    $("heroSub").textContent = (q.system_type === "bess" ? "система накопичення енергії " + nf(q.uze_kwh) + " кВт·год"
+      : "сонячна електростанція " + nf(q.dc_kwp, 2) + " кВт" + (q.uze_kwh ? " + УЗЕ " + nf(q.uze_kwh) + " кВт·год" : ""))
+      + " · за цінами складу 1С";
+  }
   const w = (q.warnings || []).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("");
   const rows = (q.lines || []).map(l => `<tr>
       <td>${esc(l.name)}</td>
@@ -1089,9 +1098,23 @@ async function requestBom() {
 
 function setBomEngine(e) {
   BOM_ENGINE = e;
-  document.querySelectorAll(".bom-mode").forEach(b =>
-    b.setAttribute("aria-pressed", String(b.dataset.engine === e)));
   requestBom();
+}
+
+/* Перемикач «Нова версія» (лише для пілоту): рушій «склад 1С», шаблон КП V2 і новий вигляд сторінки.
+   Для решти акаунтів перемикача немає, клас v2 не ставиться — вигляд не змінюється. */
+const SUB_V1 = document.querySelector(".top .sub") ? document.querySelector(".top .sub").innerHTML : "";
+function setVersion(on) {
+  try { localStorage.setItem("calc_v2", on ? "1" : "0"); } catch (x) {}
+  try { localStorage.setItem("calc_v2_ok", "1"); } catch (x) {}
+  $("verChk").checked = on;
+  document.body.classList.toggle("v2", on);
+  const lg = document.querySelector(".nav img.logo");
+  if (lg) lg.src = on ? "img/brand/group-white.svg" : "img/brand/group-dark.svg";
+  $("bomCard").style.display = on ? "" : "none";
+  document.querySelector(".top .sub").innerHTML = on
+    ? "<b style=\"color:var(--o)\">Нова версія</b> · кошторис за складом 1С · новий шаблон КП" : SUB_V1;
+  setBomEngine(on ? "bom" : "legacy");
 }
 
 /* ------------------------------------------------------------- старт */
@@ -1102,12 +1125,14 @@ function setBomEngine(e) {
     const { data: ok } = await sb.rpc("calc_engine_allowed");
     BOM_ALLOWED = ok === true;
   } catch (e) { BOM_ALLOWED = false; }
+  if (!BOM_ALLOWED) { document.body.classList.remove("v2"); try { localStorage.removeItem("calc_v2_ok"); } catch (x) {} }
   if (BOM_ALLOWED) {
-    $("bomCard").style.display = "";
-    document.querySelectorAll(".bom-mode").forEach(b =>
-      b.addEventListener("click", () => setBomEngine(b.dataset.engine)));
-    setBomEngine("bom");
-    document.querySelector(".top .sub").innerHTML = "<b style=\"color:var(--o)\">Версія 2 · пілот</b> · КП за складом 1С і новим шаблоном";
+    $("verSw").style.display = "";
+    $("verChk").addEventListener("change", e => {   // перемикання = перезавантаження в іншій версії
+      try { localStorage.setItem("calc_v2", e.target.checked ? "1" : "0"); } catch (x) {}
+      document.body.style.opacity = ".35"; location.reload(); });
+    let v2 = true; try { v2 = localStorage.getItem("calc_v2") !== "0"; } catch (x) {}
+    setVersion(v2);
   }
   $("mgrLine").textContent = `${ME.full_name} · ${ME.position || ""} · ${ME.filial} · ${ME.phone || ""} · ${ME.email || a.session.user.email}`;
   await loadBatteryModels();
