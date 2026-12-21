@@ -47,7 +47,7 @@ tfoot td{font-weight:bold;background:#FDF1EA;border-top:2px solid var(--o)}
 .chartbox{overflow-x:auto}
 .tip{position:fixed;background:var(--g);color:var(--w);padding:6px 10px;border-radius:5px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .1s;z-index:99;white-space:nowrap}
 .thumb{max-width:100%;max-height:130px;border-radius:6px;margin-top:8px;display:none}
-.hide{display:none}
+.hide{display:none!important}
 
 /* ---------------- друкована пропозиція ---------------- */
 #offer{display:none}
@@ -160,8 +160,8 @@ tfoot td{font-weight:bold;background:#FDF1EA;border-top:2px solid var(--o)}
 .nav .links{display:flex;gap:4px;flex:1}
 .nav .links a{padding:7px 12px;border-radius:6px;text-decoration:none;color:var(--g);font-size:13px}
 .nav .links a.on{background:var(--o);color:var(--w);font-weight:bold}
-.nav .who{font-size:12px;color:var(--muted)}
-.nav .who a{color:var(--o);margin-left:8px}
+.nav .who{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.nav .who a{color:var(--o);margin-left:0}
 .login{max-width:380px;margin:80px auto;background:var(--w);border:1px solid var(--line);border-radius:10px;padding:28px}
 .login h1{font-size:18px;margin:0 0 4px}
 .login .f{margin-top:14px}
@@ -224,7 +224,7 @@ body.v2 .wrap{max-width:1360px;padding:36px 40px 60px}
 body.v2 h1{font:700 30px/1.2 Montserrat,Arial;margin:0 0 6px;color:var(--txt)}
 .v2lead{color:var(--mut);margin:0 0 26px}
 .v2p{display:none}.v2p.on{display:block}
-.v2types{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.v2types{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
 .v2t{background:var(--surf);border:2px solid transparent;border-radius:14px;overflow:hidden;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
 .v2t.on{border-color:var(--o)}
 .v2t .ph{display:block;height:150px;background-size:cover;background-position:center}
@@ -309,7 +309,7 @@ body.v2 .nav .who{display:flex;align-items:center}
 body.v2 input[readonly]{background:var(--surf2)!important;color:var(--mut)!important}
 body.v2 .nav{gap:28px}
 body.v2 .nav .links{overflow:visible;gap:22px;flex:1 1 auto}
-body.v2 .nav .who{flex:none;gap:0}
+body.v2 .nav .who{flex:none;gap:10px}
 @media(max-width:1250px){body.v2 .nav .who .badge{display:none}}
 
 /* ================= Читабельність (контраст WCAG AA) для всіх версій =================
@@ -349,7 +349,7 @@ body.v2.light{--mut:#555555}
 .card th,.card td{overflow-wrap:normal}
 img,svg,canvas{max-width:100%}
 /* адаптив: планшет і телефон — шапка в два рядки, меню прокручується, нічого не виходить за екран */
-@media(max-width:1100px){
+@media(max-width:1200px){
   .nav,body.v2 .nav{flex-wrap:wrap;gap:8px 16px;padding:10px 16px;height:auto;min-height:0}
   .nav .links,body.v2 .nav .links{order:3;flex:1 1 100%;overflow-x:auto;flex-wrap:nowrap;gap:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .nav .links::-webkit-scrollbar{display:none}
@@ -358,6 +358,8 @@ img,svg,canvas{max-width:100%}
   body.v2 .nav .links a{padding:10px 0}
   .nav .who,body.v2 .nav .who{margin-left:auto;white-space:nowrap}
   .nav .who .badge{display:none}
+}
+@media(max-width:1100px){
   body.v2 .wrap{padding:22px 16px 40px}
   .v2steps{overflow-x:auto;scrollbar-width:none}.v2steps button{white-space:nowrap;margin-right:22px}
 }

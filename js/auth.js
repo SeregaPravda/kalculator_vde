@@ -58,7 +58,7 @@ function renderNav(profile) {
     <img class="logo" src="img/brand/group-dark.svg" alt="Група Промавтоматика" style="height:26px;width:auto;display:block">
     <div class="links">${links.map(l => `<a href="${l[0]}" class="${page === l[0] ? "on" : ""}">${l[1]}</a>`).join("")}</div>
     <div class="who">${esc(profile.full_name || profile.email)} <span class="badge ${profile.role}">${ROLE_LABEL[profile.role]}</span>
-      <a href="reset.html" style="color:var(--muted);margin-left:8px">Змінити пароль</a>
+      <a href="reset.html" style="color:var(--muted)">Змінити пароль</a>
       <a href="#" id="logoutBtn">Вийти</a></div></div>`;
   document.getElementById("logoutBtn").onclick = async e => {
     e.preventDefault(); try { ["kp_html","kp_num","kp_client","kp2_data","calc_v2","calc_v2_ok"].forEach(k => localStorage.removeItem(k)); } catch (x) {} await sb.auth.signOut(); location.replace("index.html");

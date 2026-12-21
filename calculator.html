@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202612211500">
+<link rel="stylesheet" href="css/app.css?v=202612211920">
 <script>try{if(localStorage.getItem("calc_v2_ok")==="1"&&localStorage.getItem("calc_v2")!=="0"){document.documentElement.className="v2pre"}}catch(e){}</script>
 </head><body>
 <script>if(document.documentElement.className==="v2pre")document.body.classList.add("v2")</script>
@@ -141,7 +141,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js?v=202610271200"></script>
-<script src="js/auth.js?v=202612211500"></script>
+<script src="js/auth.js?v=202612211920"></script>
 <script src="js/calc_engine.js?v=202610271200"></script>
 <script src="js/data.js?v=202610271200"></script>
 <script src="js/photo.js?v=202610271200"></script>
@@ -917,7 +917,7 @@ function kp2Data(num, q) {
   const U = CFG.UZ && CFG.UZ.qty ? CFG.UZ : null, bess = S.type === "bess";
   return { num, date: today(), valid: Number($("mValid").value) || 7,
     client: $("mClient").value.trim(), city: $("mCity").value.trim(),
-    type: S.type, place: S.place === "ground" ? "ground" : "roof",
+    type: S.type, place: S.type === "bess" || S.place === "ground" ? "ground" : "roof",
     kwp: bess ? 0 : Number(q.dc_kwp || CFG.kwp),
     ac: bess ? 0 : R.inverterUnitAcKw * R.inverterQuantity,
     inv_qty: bess ? 0 : R.inverterQuantity, inv_unit: bess ? 0 : R.inverterUnitAcKw, panels: q.panels || 0,
@@ -1014,7 +1014,7 @@ function bomParams() {
     panel_w: Number($("fPanel").value) || 615,
     inverter_ac_kw: Number($("fInvKw").value) || 0,
     inverter_qty: Number($("fInvQty").value) || 0,
-    placement: S.place === "ground" ? "ground" : "roof",
+    placement: S.type === "bess" || S.place === "ground" ? "ground" : "roof",   // УЗЕ ставиться лише на землі
     uze_id: CFG.UZ && CFG.UZ.qty ? CFG.UZ.id : null,
     uze_qty: CFG.UZ && CFG.UZ.qty ? CFG.UZ.qty : 0,
     battery_kwh: S.type === "hybrid" ? Number($("fBatKwh").value) || 0 : 0,
@@ -1183,6 +1183,7 @@ function buildV2() {
       <button type="button" class="v2o" data-v="ground"><i class="r"></i>земля, наземні конструкції</button></div>
     <div class="v2q pvonly">параметри станції</div>`;
   box($("segType")).classList.add("v2hide"); box($("segPlace")).classList.add("v2hide");
+  if ($("vatHint")) $("vatHint").textContent = "впливає на підсумок справа; у КП клієнт бачить суму без ПДВ, ПДВ 20 % і разом з ПДВ";
   types.querySelectorAll(".v2t").forEach(b => b.onclick = () => {
     $("segType").querySelector(`button[data-v="${b.dataset.v}"]`).click(); v2Sync(); });
   types.querySelectorAll(".v2o").forEach(b => b.onclick = () => {
