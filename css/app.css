@@ -310,7 +310,7 @@ body.v2 input[readonly]{background:var(--surf2)!important;color:var(--mut)!impor
 body.v2 .nav{gap:28px}
 body.v2 .nav .links{overflow:visible;gap:22px;flex:1 1 auto}
 body.v2 .nav .who{flex:none;gap:0}
-@media(max-width:1250px){body.v2 .nav .who .badge,body.v2 .nav .who a[href="reset.html"]{display:none}}
+@media(max-width:1250px){body.v2 .nav .who .badge{display:none}}
 
 /* ================= Читабельність (контраст WCAG AA) для всіх версій =================
    Фірмовий помаранчевий лишається для фону кнопок і акцентів; дрібний помаранчевий текст на світлому
@@ -357,7 +357,7 @@ img,svg,canvas{max-width:100%}
   body.v2 .nav .links{gap:20px}
   body.v2 .nav .links a{padding:10px 0}
   .nav .who,body.v2 .nav .who{margin-left:auto;white-space:nowrap}
-  .nav .who .badge,.nav .who a[href="reset.html"]{display:none}
+  .nav .who .badge{display:none}
   body.v2 .wrap{padding:22px 16px 40px}
   .v2steps{overflow-x:auto;scrollbar-width:none}.v2steps button{white-space:nowrap;margin-right:22px}
 }

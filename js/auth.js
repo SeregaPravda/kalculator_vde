@@ -31,7 +31,7 @@ async function requireAuth(role) {
   if (!a.profile) {
     document.body.innerHTML = '<div class="wrap"><div class="alert warn">Для вашого акаунта ще не створено профіль. Зверніться до адміністратора.</div>' +
       '<p><a href="#" id="lo">Вийти</a></p></div>';
-    document.getElementById("lo").onclick = async e => { e.preventDefault(); try { ["kp_html","kp_num","kp_client"].forEach(k => localStorage.removeItem(k)); } catch (x) {} await sb.auth.signOut(); location.replace("index.html"); };
+    document.getElementById("lo").onclick = async e => { e.preventDefault(); try { ["kp_html","kp_num","kp_client","kp2_data","calc_v2","calc_v2_ok"].forEach(k => localStorage.removeItem(k)); } catch (x) {} await sb.auth.signOut(); location.replace("index.html"); };
     return null;
   }
   if (a.profile.role === "service") {   // технічний акаунт інтеграції — у вебінтерфейс не пускаємо
@@ -61,7 +61,7 @@ function renderNav(profile) {
       <a href="reset.html" style="color:var(--muted);margin-left:8px">Змінити пароль</a>
       <a href="#" id="logoutBtn">Вийти</a></div></div>`;
   document.getElementById("logoutBtn").onclick = async e => {
-    e.preventDefault(); try { ["kp_html","kp_num","kp_client"].forEach(k => localStorage.removeItem(k)); } catch (x) {} await sb.auth.signOut(); location.replace("index.html");
+    e.preventDefault(); try { ["kp_html","kp_num","kp_client","kp2_data","calc_v2","calc_v2_ok"].forEach(k => localStorage.removeItem(k)); } catch (x) {} await sb.auth.signOut(); location.replace("index.html");
   };
 }
 

@@ -255,11 +255,14 @@ function restoreState(st) {
   });
   syncVisibility();
   if ($("fBatModel")) $("fBatModel").value = S.batModel ? "m:" + S.batModel : (S.batCls || "auto");   // тип АКБ з історії
-  fillModels(st.v.fInvModel); fillPanels(Number(st.v.fPanel)); fillUze();
+  fillModels(st.v.fInvModel); fillPanels(Number(st.v.fPanel));
+  if (st.v.fUzeKind) $("fUzeKind").value = st.v.fUzeKind;
+  fillUze();
   FORM_IDS.forEach(id => { if (st.v[id] != null && !($(id).readOnly && (id === "fFx" || id === "fFxEur"))) $(id).value = st.v[id]; });   // курс дня не перекриваємо старим
   if ($("fUzeKind").value !== st.v.fUzeKind) { $("fUzeKind").value = st.v.fUzeKind; fillUze(); $("fUze").value = st.v.fUze; }
   manualInv = !!st.manualInv; manualPanel = !!st.manualPanel; manualUze = true;
   $("mDoc").value = "";
+  if (document.body.classList.contains("v2") && typeof v2Sync === "function") v2Sync();
   run();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -710,6 +713,7 @@ function buildOffer() {
               phone: ME.phone || "", mail: ME.email || "", client: $("mClient").value,
               city: $("mCity").value, doc: $("mDoc").value, valid: $("mValid").value,
               video: $("mVideo").value };
+  Object.keys(m).forEach(k => { m[k] = esc(m[k] == null ? "" : String(m[k])); });   // дані з полів і профілю — лише як текст
   const st = COMPANY_STATS;
   const pw = nf(CFG.kwp, CFG.kwp % 1 ? 1 : 0);
   const acw = nf(CFG.actualAc, CFG.actualAc % 1 ? 1 : 0);
@@ -925,7 +929,10 @@ function kp2Data(num, q) {
     mgr: { name: ME.full_name || "", role: ME.position || "", branch: ME.filial || "", phone: ME.phone || "", email: ME.email || "" },
     clients: CLIENT_LOGOS.map(l => l[0]).filter(c => c !== "kernel") };
 }
+let PRINTING = false;
 async function printOffer() {
+  if (PRINTING) return;
+  PRINTING = true; setTimeout(() => { PRINTING = false; }, 4000);
   if (PRICE_PENDING) { await new Promise(r => setTimeout(r, 600)); }
   if (S.type !== "bess" && CFG.kwp > 0 && !PR) { alert("Ціна ще не отримана з сервера. Спробуйте ще раз."); return; }
   // вкладку відкриваємо одразу по кліку — інакше браузер заблокує як спливаюче вікно
@@ -1026,7 +1033,7 @@ function renderBom(q) {
     return;
   }
   if (document.body.classList.contains("v2")) v2Summary(q);
-  if (document.body.classList.contains("v2")) {
+  if (document.body.classList.contains("v2") || !q.lines) {
     /* Нова версія: менеджер бачить лише підсумки, без складу матеріалів і цін позицій */
     const L = q.client_lines || [], works = (L.length ? Number(L[0].sum_vat) : 0) / (v2Net() ? 1 + q.vat_pct / 100 : 1);
     const f0 = n => Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + " грн";

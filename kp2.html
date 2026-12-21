@@ -280,7 +280,7 @@ if (G) {
 const works = K.lines.filter((l, i) => /послуга/i.test(l.unit) || i === 0 && /монтаж|будівництво/i.test(l.name));
 const goods = K.lines.filter(l => !works.includes(l));
 let no = 0;
-const nm = s => String(s || "").replace(/\bСЕС\b/g, "сонячної електростанції");
+const nm = s => String(s || "").replace(/(^|[^А-Яа-яЇїІіЄєҐґ])СЕС(?=$|[^А-Яа-яЇїІіЄєҐґ])/g, "$1сонячної електростанції");
 const row = l => `<tr><td class="no">${++no}</td><td>${esc(nm(l.name))}</td><td>${esc(l.unit)}</td><td class="n">${nf(l.qty, Number(l.qty) % 1 && l.unit !== "м" ? 1 : 0)}</td><td class="n">${nf(l.sum)}</td></tr>`;
 pages.push(`<section class="page"><div class="in">
   ${head("Розрахунок вартості", "Склад і вартість рішення")}
