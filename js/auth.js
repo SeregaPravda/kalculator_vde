@@ -55,7 +55,7 @@ function renderNav(profile) {
   else if (profile.role === "head")
     links.push(["admin-prices.html", "Ціни"], ["admin-dashboard.html", "Аналітика"]);
   el.innerHTML = `<div class="nav">
-    <div class="logo">Група «<span>ПРОМАВТОМАТИКА</span>»</div>
+    <img class="logo" src="img/brand/group-dark.svg" alt="Група Промавтоматика" style="height:26px;width:auto;display:block">
     <div class="links">${links.map(l => `<a href="${l[0]}" class="${page === l[0] ? "on" : ""}">${l[1]}</a>`).join("")}</div>
     <div class="who">${esc(profile.full_name || profile.email)} <span class="badge ${profile.role}">${ROLE_LABEL[profile.role]}</span>
       <a href="reset.html" style="color:var(--muted);margin-left:8px">Змінити пароль</a>
