@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202612210400">
+<link rel="stylesheet" href="css/app.css?v=202612210600">
 <script>try{if(localStorage.getItem("calc_v2_ok")==="1"&&localStorage.getItem("calc_v2")!=="0"){document.documentElement.className="v2pre"}}catch(e){}</script>
 </head><body>
 <script>if(document.documentElement.className==="v2pre")document.body.classList.add("v2")</script>
@@ -1020,17 +1020,12 @@ function renderBom(q) {
   const box = $("bomOut");
   if (!q) { box.innerHTML = ""; return; }
   if (q.ok === false) {
+    if (document.body.classList.contains("v2")) v2Summary(q);
     box.innerHTML = `<div class="alert warn"><b>Нетипове рішення.</b> ${esc(q.reason || "")}<br>
       Ціна не формується — потрібен прорахунок інженера з указаними параметрами.</div>`;
     return;
   }
-  if (document.body.classList.contains("v2")) {
-    $("heroPrice").textContent = uah(q.total_vat) + " з ПДВ";
-    $("heroPrice").title = "Кошторис за складом 1С, ПДВ " + q.vat_pct + "%";
-    $("heroSub").textContent = (q.system_type === "bess" ? "система накопичення енергії " + nf(q.uze_kwh) + " кВт·год"
-      : "сонячна електростанція " + nf(q.dc_kwp, 2) + " кВт" + (q.uze_kwh ? " + УЗЕ " + nf(q.uze_kwh) + " кВт·год" : ""))
-      + " · за цінами складу 1С";
-  }
+  if (document.body.classList.contains("v2")) v2Summary(q);
   const w = (q.warnings || []).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("");
   const rows = (q.lines || []).map(l => `<tr>
       <td>${esc(l.name)}</td>
@@ -1083,7 +1078,7 @@ function renderBom(q) {
 }
 
 async function requestBom() {
-  if (!BOM_ALLOWED || BOM_ENGINE !== "bom") { renderBom(null); return; }
+  if (!BOM_ALLOWED || BOM_ENGINE !== "bom" || !CFG) { renderBom(null); return; }
   if (S.type === "bess" ? !(CFG.UZ && CFG.UZ.qty) : !(CFG.kwp > 0)) { renderBom(null); return; }
   const seq = ++bomSeq;
   $("bomOut").innerHTML = `<div class="hint">Рахую за складом 1С…</div>`;
@@ -1110,12 +1105,167 @@ function setVersion(on) {
   try { localStorage.setItem("calc_v2_ok", "1"); } catch (x) {}
   $("verChk").checked = on;
   document.body.classList.toggle("v2", on);
+  if (on) buildV2();
   const lg = document.querySelector(".nav img.logo");
   if (lg) lg.src = on ? "img/brand/group-white.svg" : "img/brand/group-dark.svg";
   $("bomCard").style.display = on ? "" : "none";
   document.querySelector(".top .sub").innerHTML = on
     ? "<b style=\"color:var(--o)\">Нова версія</b> · кошторис за складом 1С · новий шаблон КП" : SUB_V1;
   setBomEngine(on ? "bom" : "legacy");
+}
+
+/* ===================== Нова версія: покроковий майстер (лише body.v2) =====================
+   Будується з наявних полів калькулятора: елементи переносяться в кроки, логіка розрахунку та сама.
+   Для акаунтів без пілоту цей код не викликається. */
+const V2_TYPES = [
+  ["network", "Мережева", "генерація для власного споживання", "img/kp2/cover_roof.jpg"],
+  ["hybrid", "Гібридна", "з акумуляторами, резерв живлення", "img/kp2/p_varsh.jpg"],
+  ["bess", "Установка зберігання", "УЗЕ окремо або до станції", "img/kp2/bess2.jpg"]];
+const V2_STEPS = ["Станція", "Накопичення", "Клієнт", "Перевірка і КП"];
+let V2_BUILT = false, V2_STEP = 0;
+
+function v2Theme(t) {
+  try { localStorage.setItem("calc_theme", t); } catch (x) {}
+  document.body.classList.toggle("light", t === "light");
+  if ($("thChk")) $("thChk").checked = t !== "light";
+}
+
+function buildV2() {
+  if (V2_BUILT) return; V2_BUILT = true;
+  const wrap = document.querySelector("#app .wrap");
+  const cards = [...wrap.querySelectorAll(":scope > .card")];
+  const station = cards[0], client = cards[1];
+  const box = el => el && el.closest(".grid > div");
+
+  /* крок 2: усе, що стосується накопичення */
+  const storage = document.createElement("div"); storage.className = "card";
+  storage.innerHTML = `<h2>Система накопичення</h2><div class="grid" id="v2StoreGrid"></div>`;
+  const sg = storage.querySelector("#v2StoreGrid");
+  [$("uzeAddBox"), ...station.querySelectorAll(".uzeonly"), box($("fBatKwh")), box($("fBatModel"))]
+    .forEach(e => e && sg.appendChild(e));
+  storage.insertAdjacentHTML("beforeend",
+    `<div class="hint v2empty">для гібридної станції тут ємність АКБ, для мережевої — можна додати УЗЕ</div>`);
+
+  /* крок 1: фото-картки типу і вибір місця замість сегментів */
+  const types = document.createElement("div");
+  types.innerHTML = `<div class="v2types">${V2_TYPES.map(t => `
+      <button type="button" class="v2t" data-v="${t[0]}">
+        <span class="ph" style="background-image:url('${t[3]}')"></span>
+        <span class="tx"><i class="r"></i><span><b>${t[1]}</b><small>${t[2]}</small></span></span>
+      </button>`).join("")}</div>
+    <div class="v2q pvonly">де встановлюємо</div>
+    <div class="v2opts pvonly">
+      <button type="button" class="v2o" data-v="roof"><i class="r"></i>дах будівлі</button>
+      <button type="button" class="v2o" data-v="ground"><i class="r"></i>земля, наземні конструкції</button></div>
+    <div class="v2q pvonly">параметри станції</div>`;
+  box($("segType")).classList.add("v2hide"); box($("segPlace")).classList.add("v2hide");
+  types.querySelectorAll(".v2t").forEach(b => b.onclick = () => {
+    $("segType").querySelector(`button[data-v="${b.dataset.v}"]`).click(); v2Sync(); });
+  types.querySelectorAll(".v2o").forEach(b => b.onclick = () => {
+    $("segPlace").querySelector(`button[data-v="${b.dataset.v}"]`).click(); v2Sync(); });
+
+  /* кроки */
+  const head = document.createElement("div"); head.className = "v2head";
+  head.innerHTML = `<div class="v2steps">${V2_STEPS.map((s, i) =>
+      `<button type="button" data-i="${i}"><b>0${i + 1}</b>${s.toLowerCase()}</button>`).join("")}</div>
+    <h1 id="v2Title"></h1><p class="v2lead" id="v2Lead"></p>`;
+  head.querySelectorAll(".v2steps button").forEach(b => b.onclick = () => v2Step(+b.dataset.i));
+
+  const reviewEls = [$("warnBox"), $("bomCard"), ...wrap.querySelectorAll(":scope > .card.pvonly"),
+    wrap.querySelector(":scope > .g2"), cards[cards.length - 1]];
+
+  const main = document.createElement("div"); main.className = "v2main";
+  const p1 = document.createElement("section"); p1.className = "v2p"; p1.append(types, station);
+  const p2 = document.createElement("section"); p2.className = "v2p"; p2.append(storage);
+  const p3 = document.createElement("section"); p3.className = "v2p"; p3.append(client);
+  const p4 = document.createElement("section"); p4.className = "v2p";
+  reviewEls.forEach(e => e && p4.appendChild(e));
+  const nav = document.createElement("div"); nav.className = "v2nav";
+  nav.innerHTML = `<button type="button" class="btn ol" id="v2Back">← назад</button>
+                   <button type="button" class="btn" id="v2Next">далі</button>`;
+  main.append(head, p1, p2, p3, p4, nav);
+  nav.querySelector("#v2Back").onclick = () => v2Step(V2_STEP - 1);
+  nav.querySelector("#v2Next").onclick = () => V2_STEP < 3 ? v2Step(V2_STEP + 1) : printOffer();
+
+  /* права панель */
+  const side = document.createElement("aside"); side.className = "v2side";
+  side.innerHTML = `<div class="v2sw"></div>
+    <div class="v2l">разом з ПДВ</div><div class="v2price" id="v2Price">—</div><div class="v2sub" id="v2Sub">рахую за цінами складу 1С…</div>
+    <div class="v2chips" id="v2Chips"></div>
+    <table class="v2lines" id="v2Lines"></table>
+    <button type="button" class="btn v2go" onclick="printOffer()">Сформувати КП</button>
+    <div class="v2note">індикативно, фінальна КП — після виїзду інженера</div>`;
+  side.querySelector(".v2sw").appendChild($("verSw"));
+  /* перемикач теми в шапці, біля профілю: сонце — світла, місяць — темна */
+  const who = document.querySelector(".nav .who");
+  if (who) {
+    who.insertAdjacentHTML("afterbegin", `<label class="thsw" title="Світла або темна тема">
+      <input type="checkbox" id="thChk"><span class="thsw-t"><span class="thsw-k">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><g>${[0,45,90,135,180,225,270,315].map(a => `<line x1="12" y1="2.2" x2="12" y2="4.6" transform="rotate(${a} 12 12)"/>`).join("")}</g></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6z"/></svg></span></span></label>`);
+    $("thChk").addEventListener("change", e => v2Theme(e.target.checked ? "dark" : "light"));
+  }
+
+  const grid = document.createElement("div"); grid.className = "v2grid";
+  grid.append(main, side);
+  wrap.prepend(grid);
+  wrap.querySelector(":scope > .top").classList.add("v2hide");
+  [...wrap.children].forEach(c => { if (c !== grid && !c.classList.contains("top")) c.classList.add("v2hide"); });
+
+  let th = "dark"; try { th = localStorage.getItem("calc_theme") || "dark"; } catch (x) {}
+  v2Theme(th);
+  document.querySelectorAll("#segType button, #segPlace button").forEach(b =>
+    b.addEventListener("click", () => setTimeout(v2Sync, 0)));
+  v2Sync(); v2Step(0);
+}
+
+function v2Sync() {
+  const t = $("segType").querySelector(".on")?.dataset.v, p = $("segPlace").querySelector(".on")?.dataset.v;
+  document.querySelectorAll(".v2t").forEach(b => b.classList.toggle("on", b.dataset.v === t));
+  document.querySelectorAll(".v2o").forEach(b => b.classList.toggle("on", b.dataset.v === p));
+}
+
+function v2Step(i) {
+  V2_STEP = Math.max(0, Math.min(3, i));
+  document.querySelectorAll(".v2p").forEach((s, k) => s.classList.toggle("on", k === V2_STEP));
+  document.querySelectorAll(".v2steps button").forEach((b, k) => {
+    b.classList.toggle("on", k === V2_STEP); b.classList.toggle("done", k < V2_STEP); });
+  const T = [["Яку станцію рахуємо?", "оберіть тип — калькулятор підставить типове обладнання зі складу 1С"],
+             ["Система накопичення", "УЗЕ або акумулятори — за потреби"],
+             ["Для кого пропозиція", "дані клієнта підуть на обкладинку КП, ваші контакти — з профілю"],
+             ["Перевірка і КП", "кошторис, генерація й окупність перед формуванням пропозиції"]][V2_STEP];
+  $("v2Title").textContent = T[0]; $("v2Lead").textContent = T[1];
+  $("v2Back").style.visibility = V2_STEP ? "" : "hidden";
+  $("v2Next").textContent = V2_STEP < 3 ? "далі: " + V2_STEPS[V2_STEP + 1].toLowerCase() + " →" : "Сформувати КП";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function v2Summary(q) {
+  if (!$("v2Price")) return;
+  if (!q || q.ok === false) {
+    $("v2Price").textContent = "—";
+    $("v2Sub").textContent = q && q.reason ? q.reason : "потрібен прорахунок інженера";
+    $("v2Chips").innerHTML = ""; $("v2Lines").innerHTML = ""; return;
+  }
+  $("v2Price").innerHTML = Number(q.total_vat).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + "<small>грн</small>";
+  $("v2Sub").textContent = (q.system_type === "bess" ? "УЗЕ " + nf(q.uze_kwh) + " кВт·год"
+    : "СЕС " + nf(q.dc_kwp, q.dc_kwp % 1 ? 2 : 0) + " кВт" + (q.uze_kwh ? " + УЗЕ " + nf(q.uze_kwh) + " кВт·год" : ""))
+    + " · ПДВ " + q.vat_pct + "%";
+  const gen = typeof R !== "undefined" && R && R.annualGenerationKwh ? R.annualGenerationKwh : null;
+  const chips = [];
+  if (q.system_type !== "bess" && gen) chips.push([nf(gen / 1000, 0) + " МВт·год", "генерація за рік"]);
+  chips.push(q.system_type === "bess" ? [uah(q.uah_per_kwh_vat), "за кВт·год ємності"] : [uah(q.uah_per_kw_vat), "за кВт"]);
+  $("v2Chips").innerHTML = chips.map(c => `<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join("");
+  const L = q.client_lines || [], pick = [], rest = { n: 0, s: 0 };
+  L.forEach((l, i) => {
+    if (i === 0) pick.push(["монтаж і пусконалагодження", l.sum_vat]);
+    else if (/панел/i.test(l.name)) pick.push(["панелі · " + nf(l.qty) + " шт", l.sum_vat]);
+    else if (/інвертор/i.test(l.name)) pick.push(["інвертори · " + nf(l.qty) + " шт", l.sum_vat]);
+    else if (/накопич|акумулятор/i.test(l.name)) pick.push([(/акумулятор/i.test(l.name) ? "АКБ" : "УЗЕ") + " · " + nf(l.qty) + " шт", l.sum_vat]);
+    else { rest.n++; rest.s += Number(l.sum_vat); }
+  });
+  if (rest.n) pick.push(["кабелі, щит, кріплення та інше", rest.s]);
+  $("v2Lines").innerHTML = pick.map(p => `<tr><td>${esc(p[0])}</td><td>${Number(p[1]).toLocaleString("uk-UA", { maximumFractionDigits: 0 })}</td></tr>`).join("");
 }
 
 /* ------------------------------------------------------------- старт */

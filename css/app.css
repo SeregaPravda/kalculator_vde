@@ -1,7 +1,7 @@
 /* Стилі калькулятора (з Калькулятор-КП.html v2.3) + навігація вебверсії */
 :root{--o:#FE5000;--g:#2D2926;--w:#fff;--bg:#F5F4F2;--line:#E3E0DC;--muted:#7A736D}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--g);font-size:14px;line-height:1.5}
+body{margin:0;font-family:Montserrat,Arial,Helvetica,sans-serif;background:var(--bg);color:var(--g);font-size:14px;line-height:1.5}
 .wrap{max-width:1120px;margin:0 auto;padding:22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .logo{font-weight:bold;font-size:15px;letter-spacing:.04em}.logo span{color:var(--o)}
@@ -199,46 +199,114 @@ input[readonly]{background:#f3f1ef;color:#6b6663;cursor:default}
 .vsw input:checked+.vsw-t .vsw-k::after{content:"ON"}
 .vsw input:focus-visible+.vsw-t{outline:2px solid var(--o);outline-offset:2px}
 
-/* ================= Нова версія сайту (body.v2) — стиль КП V2 =================
-   Клас v2 ставиться лише акаунтам пілоту з увімкненим перемикачем; решта бачить поточний вигляд. */
-body.v2{--bg:#F3F1EE;--line:#E6E1DB;--muted:#857C75;--ink:#171412;
-  font-family:Montserrat,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
-body.v2 .nav{background:var(--ink);border:0;padding:14px 28px;margin:0}
-body.v2 .nav .links a{color:#D8D2CC;font-weight:600;border-radius:999px;padding:8px 16px}
-body.v2 .nav .links a.on{background:var(--o);color:#fff}
-body.v2 .nav .who{color:#A79F98}
-body.v2 .nav .who a{color:#FF8A4C}
-body.v2 .wrap{max-width:1180px;padding:28px 28px 40px}
-body.v2 .top{background:var(--ink);color:#fff;border-radius:22px;padding:26px 30px;margin-bottom:20px;
-  background-image:radial-gradient(120% 140% at 100% 0%,rgba(254,80,0,.28) 0%,rgba(254,80,0,0) 55%)}
-body.v2 h1{font-size:26px;font-weight:800;letter-spacing:-.01em;color:#fff}
-body.v2 .top .sub{color:#B9B1AA;font-size:12.5px;margin-top:4px}
-body.v2 .vsw-l{color:#D8D2CC}
+/* ================= Нова версія (body.v2): покроковий майстер, темна / світла тема =================
+   Клас v2 ставиться лише акаунтам пілоту з увімкненим перемикачем. Заголовки — Montserrat Bold,
+   текст — Montserrat Regular, підписи з малої літери. Без градієнтів, світіння і тіней. */
+body.v2{--bg:#111214;--surf:#1C1D21;--surf2:#26272B;--line:#2E2F33;--txt:#F1F1F1;--mut:#8C8C8C;--field:#15161A;--side:#1C1D21;
+  --w:var(--surf);--g:var(--txt);--muted:var(--mut);
+  background:var(--bg);color:var(--txt);font-family:Montserrat,Arial,sans-serif;font-weight:400;font-size:14px}
+body.v2.light{--bg:#E2E2E2;--surf:#FFFFFF;--surf2:#F1F1F1;--line:#D2D2D2;--txt:#171717;--mut:#6B6B6B;--field:#F4F4F4;--side:#26272B}
+body.v2 .v2hide{display:none!important}
+body.v2 .nav{background:#000;border:0;border-bottom:1px solid #2E2F33;padding:0 40px;height:72px;margin:0;gap:40px}
+body.v2.light .nav{background:#26272B;border:0}
+body.v2 .nav .links{gap:30px}
+body.v2 .nav .links a{color:#fff;background:none;border-radius:0;padding:26px 0;font-weight:500;border-bottom:2px solid transparent}
+body.v2 .nav .links a.on{background:none;border-color:var(--o);font-weight:500}
+body.v2 .nav .who{color:#A9A9A9}body.v2 .nav .who a{color:#fff}
+body.v2 .wrap{max-width:1360px;padding:36px 40px 60px}
+.v2grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+.v2steps{display:flex;border-bottom:1px solid var(--line);margin-bottom:26px}
+.v2steps button{background:none;border:0;border-bottom:2px solid transparent;margin:0 34px -1px 0;padding:0 0 14px;
+  font:500 13px Montserrat,Arial;color:var(--mut);cursor:pointer}
+.v2steps button b{font-weight:700;margin-right:8px;color:var(--mut)}
+.v2steps button.on{color:var(--txt);border-color:var(--o)}.v2steps button.on b{color:var(--txt)}
+.v2steps button.done b{color:var(--o)}
+body.v2 h1{font:700 30px/1.2 Montserrat,Arial;margin:0 0 6px;color:var(--txt)}
+.v2lead{color:var(--mut);margin:0 0 26px}
+.v2p{display:none}.v2p.on{display:block}
+.v2types{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.v2t{background:var(--surf);border:2px solid transparent;border-radius:14px;overflow:hidden;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.v2t.on{border-color:var(--o)}
+.v2t .ph{display:block;height:150px;background-size:cover;background-position:center}
+.v2t .tx{display:flex;gap:12px;padding:14px 16px 16px}
+.v2t b{display:block;font-weight:700;font-size:15px}.v2t small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.v2 .r{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--txt);flex:none;position:relative;margin-top:1px}
+.v2t.on .r,.v2o.on .r{border-color:var(--o)}
+.v2t.on .r::after,.v2o.on .r::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--o)}
+.v2q{font-weight:700;font-size:15px;margin:30px 0 14px}
+.v2opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.v2o{display:flex;gap:12px;align-items:center;background:var(--surf);border:1.5px solid transparent;border-radius:12px;padding:16px 18px;
+  font:400 14px Montserrat,Arial;color:var(--txt);cursor:pointer;text-align:left}
+.v2o.on{border-color:var(--o)}
+body.v2 .card{background:var(--surf);border:0;border-radius:14px;padding:22px 24px;margin-bottom:16px;color:var(--txt)}
+body.v2 .v2p:first-of-type .card{background:transparent;padding:0}
+body.v2 .card>h2{font:700 16px Montserrat,Arial;color:var(--txt);text-transform:none;letter-spacing:0;margin:0 0 16px}
+body.v2 label.f{font:500 12px Montserrat,Arial;text-transform:lowercase;letter-spacing:0;color:var(--mut);margin-bottom:6px}
+body.v2 .hint,body.v2 .muted{color:var(--mut);font-size:12px}
+body.v2 input,body.v2 select{background:var(--field);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:400 14px Montserrat,Arial}
+body.v2 .v2p:first-of-type .card input,body.v2 .v2p:first-of-type .card select{background:var(--surf)}
+body.v2 input[readonly]{background:var(--surf2);color:var(--mut)}
+body.v2 input:focus,body.v2 select:focus{outline:2px solid var(--o);outline-offset:-1px}
+body.v2 .seg{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+body.v2 .seg button{background:transparent;color:var(--txt);font:400 13px Montserrat,Arial;padding:10px 6px}
+body.v2 .seg button.on{background:var(--o);color:#fff;font-weight:500}
+body.v2 .btn{border-radius:8px;padding:15px 28px;font:700 13px Montserrat,Arial;letter-spacing:0}
+body.v2 .btn.ol{background:transparent;color:var(--txt);border:1px solid var(--line)}
+body.v2 .adv{border-color:var(--line)}
+body.v2 .advh{font:500 13px Montserrat,Arial;text-transform:lowercase;letter-spacing:0;color:var(--mut)}
+body.v2 table{color:var(--txt)}
+body.v2 th{background:transparent;color:var(--mut);font:500 12px Montserrat,Arial;text-transform:lowercase;letter-spacing:0;border-bottom:1px solid var(--line)}
+body.v2 td{border-color:var(--line)}
+body.v2 tfoot td{background:var(--surf2)}
+body.v2 .spec td:first-child{color:var(--mut)}
+body.v2 #bomOut th,body.v2 #bomOut td{border-color:var(--line)}
+body.v2 .alert{border-radius:10px}
+body.v2 .warn{background:rgba(254,80,0,.12);color:var(--txt)}
+body.v2 .ok{background:rgba(90,140,90,.15);color:var(--txt)}
+body.v2 .disc{color:var(--mut);border-left-color:var(--o)}
+body.v2 .v2empty{margin-top:14px}
+.v2nav{display:flex;justify-content:space-between;margin-top:30px}
+/* права панель */
+.v2side{position:sticky;top:20px;background:var(--side);color:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+body.v2.light .v2side{border:0}
+.v2sw{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid #3B3C41}
+.v2sw .vsw{width:100%;justify-content:space-between}.v2sw .vsw-l{color:#BDBDBD;font-weight:500;font-size:12px;text-transform:lowercase}
+.v2l{font-size:12px;color:#9A9A9A}
+.v2price{font:700 38px/1.1 Montserrat,Arial;margin:6px 0 2px;white-space:nowrap}.v2price small{font-size:15px;font-weight:400;color:#9A9A9A;margin-left:6px}
+.v2sub{color:#BDBDBD;font-size:13px;margin-bottom:18px}
+.v2chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.v2chips div{background:#26272B;border-radius:10px;padding:12px 14px}
+body.v2.light .v2chips div{background:#33343A}
+.v2chips b{display:block;font-size:17px;font-weight:700}.v2chips span{font-size:11px;color:#9A9A9A}
+.v2lines{width:100%;border-collapse:collapse;font-size:12.5px;color:#fff}
+.v2lines td{padding:8px 0;border-bottom:1px solid #3B3C41}.v2lines td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.v2go{width:100%;margin-top:18px}
+.v2note{font-size:12px;color:#9A9A9A;text-align:center;margin-top:10px}
 body.v2 .vsw-t{background:#3A3431;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)}
-body.v2 .btn{border-radius:999px;padding:13px 28px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 20px rgba(254,80,0,.28)}
-body.v2 .card{border:0;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(23,20,18,.04),0 10px 30px rgba(23,20,18,.06)}
-body.v2 .card>h2{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--o);margin-bottom:16px}
-body.v2 label.f{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
-body.v2 input,body.v2 select{border-radius:12px;border-color:var(--line);padding:11px 12px;background:#FBFAF9;font-weight:500}
-body.v2 .seg{border:0;background:#EFECE8;border-radius:999px;padding:4px;gap:4px}
-body.v2 .seg button{background:transparent;border-radius:999px;font-weight:600;color:#5E5651;padding:8px 6px}
-body.v2 .seg button.on{background:var(--ink);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-body.v2 .hero{background:var(--ink);border-radius:22px;padding:28px 30px;position:relative;overflow:hidden}
-body.v2 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
-  background:radial-gradient(circle,rgba(254,80,0,.45),rgba(254,80,0,0) 70%)}
-body.v2 .hero .p{font-size:40px;font-weight:800;color:var(--o);letter-spacing:-.01em}
-body.v2 .hero .s{color:#CFC8C1;font-weight:500}
-body.v2 .kpis{border:0;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(23,20,18,.06);margin-bottom:20px}
-body.v2 .kpi{border-color:#F0ECE8;padding:18px 20px}
-body.v2 .kpi .v{font-weight:800;font-size:24px}
-body.v2 .kpi .l{font-weight:500}
-body.v2 th{background:transparent;color:var(--muted);border-bottom:2px solid var(--ink);font-weight:700;letter-spacing:.1em}
-body.v2 td{border-color:#EEE9E4}
-body.v2 tfoot td{background:#FFF1E8}
-body.v2 .alert{border-radius:12px}
-body.v2 .acc{font-weight:700}
-body.v2 .advh{font-weight:700;letter-spacing:.14em}
-body.v2 #bomOut table{font-size:13px}
-body.v2 #bomOut th{color:var(--muted)}
-body.v2 #bomOut .tot{color:var(--ink)}
-body.v2 .disc{border-left-color:var(--o)}
+@media(max-width:1100px){.v2grid{grid-template-columns:1fr}.v2side{position:static}.v2types{grid-template-columns:1fr}}
+body.v2 .nav{flex-wrap:nowrap;height:auto;min-height:72px}
+body.v2 .nav .who{white-space:nowrap}
+body.v2 .nav .links{flex-wrap:nowrap;overflow:hidden}
+body.v2 .v2p:first-of-type .card>h2{display:none}
+body.v2 .v2side table{color:#fff}
+body.v2 .v2side td{border-color:#3B3C41}
+body.v2 .nav .links a{white-space:nowrap}
+/* перемикач теми в шапці */
+.thsw{display:inline-flex;vertical-align:middle;margin-right:16px;cursor:pointer}
+.thsw input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.thsw-t{position:relative;width:58px;height:30px;border-radius:999px;background:#E9E7E4;box-shadow:inset 0 2px 4px rgba(0,0,0,.18);transition:background .25s}
+.thsw-k{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:left .25s;display:flex;align-items:center;justify-content:center}
+.thsw-k svg{width:16px;height:16px}
+.thsw-k .sun{stroke:#FE5000;fill:#FE5000;stroke-width:2;stroke-linecap:round}
+.thsw-k .moon{fill:#26272B;display:none}
+.thsw input:checked+.thsw-t{background:#3A3B40}
+.thsw input:checked+.thsw-t .thsw-k{left:31px;background:#F1F1F1}
+.thsw input:checked+.thsw-t .thsw-k .sun{display:none}
+.thsw input:checked+.thsw-t .thsw-k .moon{display:block}
+.thsw input:focus-visible+.thsw-t{outline:2px solid var(--o);outline-offset:2px}
+body.v2 .nav .who{display:flex;align-items:center}
+body.v2 input[readonly]{background:var(--surf2)!important;color:var(--mut)!important}
+body.v2 .nav{gap:28px}
+body.v2 .nav .links{overflow:visible;gap:22px;flex:1 1 auto}
+body.v2 .nav .who{flex:none;gap:0}
+@media(max-width:1250px){body.v2 .nav .who .badge,body.v2 .nav .who a[href="reset.html"]{display:none}}
