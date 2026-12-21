@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Промавтоматика · Калькулятор індикативних КП</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=202612210600">
+<link rel="stylesheet" href="css/app.css?v=202612210800">
 <script>try{if(localStorage.getItem("calc_v2_ok")==="1"&&localStorage.getItem("calc_v2")!=="0"){document.documentElement.className="v2pre"}}catch(e){}</script>
 </head><body>
 <script>if(document.documentElement.className==="v2pre")document.body.classList.add("v2")</script>
@@ -98,7 +98,7 @@
 
 <!-- Пілот: розрахунок від складу матеріалів. Видно лише акаунтам із calc_engine_access. -->
 <div class="card" id="bomCard" style="display:none">
-  <h2>Кошторис за складом 1С</h2>
+  <h2>Вартість</h2>
   <div id="bomOut"></div>
 </div>
 <style>
@@ -1026,6 +1026,20 @@ function renderBom(q) {
     return;
   }
   if (document.body.classList.contains("v2")) v2Summary(q);
+  if (document.body.classList.contains("v2")) {
+    /* Нова версія: менеджер бачить лише підсумки, без складу матеріалів і цін позицій */
+    const L = q.client_lines || [], works = L.length ? Number(L[0].sum_vat) : 0;
+    const f0 = n => Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + " грн";
+    box.innerHTML = `${(q.warnings || []).filter(x => !/прайс|історії 1С|курсом/i.test(x.text)).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("")}
+      <div class="v2tot">
+        <div><span>вартість з ПДВ ${q.vat_pct}%</span><b>${f0(q.total_vat)}</b></div>
+        <div><span>обладнання та матеріали</span><b>${f0(Number(q.total_vat) - works)}</b></div>
+        <div><span>роботи: монтаж і пусконалагодження</span><b>${f0(works)}</b></div>
+        <div><span>${q.system_type === "bess" ? "за кВт·год ємності" : "за кВт"}</span><b>${f0(q.system_type === "bess" ? q.uah_per_kwh_vat : q.uah_per_kw_vat)}</b></div>
+      </div>
+      <div class="hint" style="margin-top:12px">склад обладнання клієнт побачить у КП; ціни взято зі складу 1С на сьогодні</div>`;
+    return;
+  }
   const w = (q.warnings || []).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("");
   const rows = (q.lines || []).map(l => `<tr>
       <td>${esc(l.name)}</td>
@@ -1192,7 +1206,6 @@ function buildV2() {
   side.innerHTML = `<div class="v2sw"></div>
     <div class="v2l">разом з ПДВ</div><div class="v2price" id="v2Price">—</div><div class="v2sub" id="v2Sub">рахую за цінами складу 1С…</div>
     <div class="v2chips" id="v2Chips"></div>
-    <table class="v2lines" id="v2Lines"></table>
     <button type="button" class="btn v2go" onclick="printOffer()">Сформувати КП</button>
     <div class="v2note">індикативно, фінальна КП — після виїзду інженера</div>`;
   side.querySelector(".v2sw").appendChild($("verSw"));
@@ -1245,7 +1258,7 @@ function v2Summary(q) {
   if (!q || q.ok === false) {
     $("v2Price").textContent = "—";
     $("v2Sub").textContent = q && q.reason ? q.reason : "потрібен прорахунок інженера";
-    $("v2Chips").innerHTML = ""; $("v2Lines").innerHTML = ""; return;
+    $("v2Chips").innerHTML = ""; return;
   }
   $("v2Price").innerHTML = Number(q.total_vat).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + "<small>грн</small>";
   $("v2Sub").textContent = (q.system_type === "bess" ? "УЗЕ " + nf(q.uze_kwh) + " кВт·год"
@@ -1256,16 +1269,6 @@ function v2Summary(q) {
   if (q.system_type !== "bess" && gen) chips.push([nf(gen / 1000, 0) + " МВт·год", "генерація за рік"]);
   chips.push(q.system_type === "bess" ? [uah(q.uah_per_kwh_vat), "за кВт·год ємності"] : [uah(q.uah_per_kw_vat), "за кВт"]);
   $("v2Chips").innerHTML = chips.map(c => `<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join("");
-  const L = q.client_lines || [], pick = [], rest = { n: 0, s: 0 };
-  L.forEach((l, i) => {
-    if (i === 0) pick.push(["монтаж і пусконалагодження", l.sum_vat]);
-    else if (/панел/i.test(l.name)) pick.push(["панелі · " + nf(l.qty) + " шт", l.sum_vat]);
-    else if (/інвертор/i.test(l.name)) pick.push(["інвертори · " + nf(l.qty) + " шт", l.sum_vat]);
-    else if (/накопич|акумулятор/i.test(l.name)) pick.push([(/акумулятор/i.test(l.name) ? "АКБ" : "УЗЕ") + " · " + nf(l.qty) + " шт", l.sum_vat]);
-    else { rest.n++; rest.s += Number(l.sum_vat); }
-  });
-  if (rest.n) pick.push(["кабелі, щит, кріплення та інше", rest.s]);
-  $("v2Lines").innerHTML = pick.map(p => `<tr><td>${esc(p[0])}</td><td>${Number(p[1]).toLocaleString("uk-UA", { maximumFractionDigits: 0 })}</td></tr>`).join("");
 }
 
 /* ------------------------------------------------------------- старт */

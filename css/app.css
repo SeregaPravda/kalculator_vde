@@ -310,3 +310,34 @@ body.v2 .nav{gap:28px}
 body.v2 .nav .links{overflow:visible;gap:22px;flex:1 1 auto}
 body.v2 .nav .who{flex:none;gap:0}
 @media(max-width:1250px){body.v2 .nav .who .badge,body.v2 .nav .who a[href="reset.html"]{display:none}}
+
+/* ================= Читабельність (контраст WCAG AA) для всіх версій =================
+   Фірмовий помаранчевий лишається для фону кнопок і акцентів; дрібний помаранчевий текст на світлому
+   фоні — темнішим відтінком; білий текст на помаранчевому — не менше 14 px жирним. */
+:root{--muted:#625B55;--ot:#C43C00}
+.card>h2,.kpi .v.o,.nav .who a,.lnkAuto{color:var(--ot)}
+.badge.admin{color:#A83400}
+.btn,.row .btn{font-size:14px!important}
+.seg button{font-size:14px}
+.nav .links a{font-size:14px}
+.hero .s{font-size:14px;font-weight:700}
+a[onclick^="repeatKp"]{color:var(--ot)!important}
+body.v2 a{color:#FF8A52}
+body.v2 .nav .who a{color:#fff}
+body.v2 a[onclick^="repeatKp"]{color:#FF8A52!important}
+body.v2.light{--mut:#555555}
+body.v2.light a,body.v2.light a[onclick^="repeatKp"]{color:#A83400!important}
+body.v2.light .v2steps button.done b{color:#A83400}
+body.v2.light .nav .who a{color:#fff!important}
+body.v2 .seg button.on{font-weight:700}
+.v2chips span,.v2l,.v2note,.v2price small{color:#B5B5B5}
+.v2tot{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.v2tot div{background:var(--surf2);border-radius:10px;padding:14px 16px}
+.v2tot span{display:block;font-size:12px;color:var(--mut)}
+.v2tot b{display:block;font-size:20px;font-weight:700;margin-top:4px;white-space:nowrap}
+.v2tot div:first-child b{color:var(--o)}
+body.v2.light .v2tot div:first-child b{color:#A83400}
+body.v2.light .nav .links a{color:#fff!important}
+body.v2 .seg button{font-size:14px}
+body.v2{--mut:#A0A0A0}
+body.v2.light{--mut:#555555}
