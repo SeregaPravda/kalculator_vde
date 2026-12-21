@@ -152,6 +152,7 @@ async function save() {
     if (!Object.keys(upd).length) continue;
     if ("price_eur" in upd && !(upd.price_eur > 0)) { errs.push("Ціна УЗЕ має бути > 0"); continue; }
     if ("markup_k" in upd && !(upd.markup_k >= 1)) { errs.push("Націнка має бути ≥ 1,00"); continue; }
+    if ((upd.active ?? row.active) && !(Number(upd.price_eur ?? row.price_eur) > 0)) { errs.push(`${row.brand} ${row.model}: щоб увімкнути позицію, спершу внесіть ціну`); continue; }
     upd.updated_at = now; upd.updated_by = ME.id;
     const { error } = await sb.from("uze_prices").update(upd).eq("uze_id", row.uze_id);
     if (error) errs.push(error.message);
