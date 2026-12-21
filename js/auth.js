@@ -70,3 +70,16 @@ const fmtDate = iso => { const d = new Date(iso);
          " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 const nf = (n, d = 0) => (n == null || isNaN(n)) ? "—"
   : Number(n).toLocaleString("uk-UA", { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/ /g, " ");
+
+/* Широкі таблиці не виходять за межі карток: кожна таблиця всередині .card / #offer-вільних блоків
+   загортається в контейнер із горизонтальною прокруткою (і для таблиць, що з'являються пізніше). */
+(function () {
+  const wrap = root => (root.querySelectorAll ? root.querySelectorAll(".card table, .v2side table") : []).forEach(t => {
+    if (t.closest("#offer") || (t.parentElement && t.parentElement.classList.contains("tscroll"))) return;
+    const d = document.createElement("div"); d.className = "tscroll";
+    t.parentNode.insertBefore(d, t); d.appendChild(t);
+  });
+  const start = () => { wrap(document);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.tagName === "TABLE" ? wrap(n.parentNode || document) : wrap(n))))).observe(document.body, { childList: true, subtree: true }); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
+})();

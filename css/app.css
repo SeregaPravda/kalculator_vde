@@ -283,7 +283,8 @@ body.v2.light .v2chips div{background:#33343A}
 .v2go{width:100%;margin-top:18px}
 .v2note{font-size:12px;color:#9A9A9A;text-align:center;margin-top:10px}
 body.v2 .vsw-t{background:#3A3431;box-shadow:inset 0 2px 5px rgba(0,0,0,.5)}
-@media(max-width:1100px){.v2grid{grid-template-columns:1fr}.v2side{position:static}.v2types{grid-template-columns:1fr}}
+@media(max-width:1100px){.v2grid{grid-template-columns:1fr}.v2side{position:static}}
+@media(max-width:640px){.v2types{grid-template-columns:1fr}}
 body.v2 .nav{flex-wrap:nowrap;height:auto;min-height:72px}
 body.v2 .nav .who{white-space:nowrap}
 body.v2 .nav .links{flex-wrap:nowrap;overflow:hidden}
@@ -341,3 +342,31 @@ body.v2.light .nav .links a{color:#fff!important}
 body.v2 .seg button{font-size:14px}
 body.v2{--mut:#A0A0A0}
 body.v2.light{--mut:#555555}
+/* без виходу контенту за межі: таблиці прокручуються всередині картки, довгі слова переносяться */
+.tscroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.card,.v2side,.v2grid>*{min-width:0}
+.card{overflow-wrap:anywhere}
+.card th,.card td{overflow-wrap:normal}
+img,svg,canvas{max-width:100%}
+/* адаптив: планшет і телефон — шапка в два рядки, меню прокручується, нічого не виходить за екран */
+@media(max-width:1100px){
+  .nav,body.v2 .nav{flex-wrap:wrap;gap:8px 16px;padding:10px 16px;height:auto;min-height:0}
+  .nav .links,body.v2 .nav .links{order:3;flex:1 1 100%;overflow-x:auto;flex-wrap:nowrap;gap:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav .links::-webkit-scrollbar{display:none}
+  .nav .links a{white-space:nowrap}
+  body.v2 .nav .links{gap:20px}
+  body.v2 .nav .links a{padding:10px 0}
+  .nav .who,body.v2 .nav .who{margin-left:auto;white-space:nowrap}
+  .nav .who .badge,.nav .who a[href="reset.html"]{display:none}
+  body.v2 .wrap{padding:22px 16px 40px}
+  .v2steps{overflow-x:auto;scrollbar-width:none}.v2steps button{white-space:nowrap;margin-right:22px}
+}
+@media(max-width:640px){
+  .wrap{padding-left:12px;padding-right:12px}
+  .v2opts,.v2tot,.v2chips{grid-template-columns:1fr}
+  .v2price{font-size:30px}
+  body.v2 h1{font-size:24px}
+  .v2nav{gap:10px}.v2nav .btn{padding:14px 16px}
+  .row,.g2,.g3,.g4{grid-template-columns:1fr!important}
+  .top{flex-wrap:wrap;gap:10px}
+}
