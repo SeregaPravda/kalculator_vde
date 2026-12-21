@@ -116,7 +116,7 @@ async function load() {
     ]);
     ROLES = roles; RULES = rules; POS = pos; ITEMS = items; FACT = fact;
   } catch (e) {
-    msg("Не вдалося завантажити дані: " + e.message + ". Якщо таблиць ще немає — застосуйте web/supabase/bom_schema.sql у Supabase, потім завантажте bom_data.json нижче.", true);
+    msg("Не вдалося завантажити дані: " + e.message + ". Якщо таблиць ще немає — застосуйте bom_schema.sql у Supabase (див. папку розробника), потім завантажте bom_data.json нижче.", true);
     document.getElementById("importCard").style.display = "";
     return;
   }
