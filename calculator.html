@@ -938,6 +938,21 @@ async function printOffer() {
   // вкладку відкриваємо одразу по кліку — інакше браузер заблокує як спливаюче вікно
   const w = window.open("", "_blank");
   if (w) w.document.write("<title>Формую КП…</title><p style=\"font-family:Arial;padding:30px\">Формую КП…</p>");
+  /* Пілот: рахуємо за складом 1С і лише після успішного розрахунку сервер присвоює номер і пише КП у журнал */
+  if (BOM_ALLOWED && BOM_ENGINE === "bom") {
+    const bp = Object.assign(bomParams(), { client_name: $("mClient").value, city: $("mCity").value, params: formState() });
+    const { data: bq, error: be } = await sb.rpc("calculate_quote", { p: bp, do_log: true });
+    if (!be && bq && bq.engine === "bom" && bq.ok !== false && Array.isArray(bq.client_lines) && bq.client_lines.length) {
+      if (bq.kp_number) $("mDoc").value = bq.kp_number;
+      loadHistory();
+      localStorage.setItem("kp2_data", JSON.stringify(kp2Data(bq.kp_number || $("mDoc").value, bq)));
+      if (w) w.location.href = "kp2.html"; else location.href = "kp2.html";
+      return;
+    }
+    if (w) w.close();
+    alert("Не вдалося сформувати КП за складом: " + (be ? be.message : (bq && bq.reason) || "немає позицій") + ". Номер КП не використано — перевірте параметри.");
+    return;
+  }
   const p = quoteParams(); p.params = formState();
   const { data, error } = await sb.rpc("calculate_quote", { p, do_log: true });
   if (error) { if (w) w.close(); alert("Не вдалося зафіксувати КП: " + error.message); return; }
@@ -945,18 +960,6 @@ async function printOffer() {
   if (S.type !== "bess" && CFG.kwp > 0) { applyQuote(data); applyEconomics(); }
   render();
   loadHistory();
-  /* Пілот: нова КП V2 з цінами рушія за складом 1С (грн з ПДВ) */
-  if (BOM_ALLOWED && BOM_ENGINE === "bom") {
-    const { data: bq, error: be } = await sb.rpc("calculate_quote", { p: bomParams(), do_log: false });
-    if (!be && bq && bq.engine === "bom" && bq.ok !== false && Array.isArray(bq.client_lines) && bq.client_lines.length) {
-      localStorage.setItem("kp2_data", JSON.stringify(kp2Data(data.kp_number || $("mDoc").value, bq)));
-      if (w) w.location.href = "kp2.html"; else location.href = "kp2.html";
-      return;
-    }
-    if (w) w.close();
-    alert("Не вдалося сформувати КП за складом: " + (be ? be.message : (bq && bq.reason) || "немає позицій") + ". Перевірте параметри.");
-    return;
-  }
   localStorage.setItem("kp_html", $("offer").innerHTML);
   localStorage.setItem("kp_num", data.kp_number || "");
   localStorage.setItem("kp_client", $("mClient").value || "");
@@ -977,7 +980,7 @@ async function loadHistory() {
   HIST = data;
   tb.innerHTML = data.map(r => `<tr><td>${fmtDate(r.created_at)}</td><td>${esc(r.client_name)}</td><td>${esc(r.kp_number)}</td>
     <td>${TYPE_LABEL[r.system_type] || esc(r.system_type)}</td><td class="num">${nf(r.installed_dc_kwp, 1)}</td>
-    <td class="num">${nf(r.total_price_usd)}</td><td class="num">${nf(r.uze_total_eur)}</td>
+    <td class="num">${r.engine === "bom" ? nf(r.total_vat_uah) + " грн" : nf(r.total_price_usd)}</td><td class="num">${nf(r.uze_total_eur)}</td>
     <td>${r.params ? `<a href="#" onclick="repeatKp(${r.id});return false" style="color:var(--o);font-weight:bold">Повторити</a>` : ""}</td></tr>`).join("")
     || "<tr><td colspan='8' class='muted'>Ще немає зафіксованих КП</td></tr>";
 }
