@@ -1018,7 +1018,7 @@ const uah = n => Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 0 })
 
 function renderBom(q) {
   const box = $("bomOut");
-  if (!q) { box.innerHTML = ""; return; }
+  if (!q) { box.innerHTML = ""; if (document.body.classList.contains("v2")) v2Summary({ ok: false, reason: "введіть потужність станції або оберіть УЗЕ" }); return; }
   if (q.ok === false) {
     if (document.body.classList.contains("v2")) v2Summary(q);
     box.innerHTML = `<div class="alert warn"><b>Нетипове рішення.</b> ${esc(q.reason || "")}<br>
@@ -1028,14 +1028,14 @@ function renderBom(q) {
   if (document.body.classList.contains("v2")) v2Summary(q);
   if (document.body.classList.contains("v2")) {
     /* Нова версія: менеджер бачить лише підсумки, без складу матеріалів і цін позицій */
-    const L = q.client_lines || [], works = L.length ? Number(L[0].sum_vat) : 0;
+    const L = q.client_lines || [], works = (L.length ? Number(L[0].sum_vat) : 0) / (v2Net() ? 1 + q.vat_pct / 100 : 1);
     const f0 = n => Number(n).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + " грн";
     box.innerHTML = `${(q.warnings || []).filter(x => !/прайс|історії 1С|курсом/i.test(x.text)).map(x => `<div class="alert warn">${esc(x.text)}</div>`).join("")}
       <div class="v2tot">
-        <div><span>вартість з ПДВ ${q.vat_pct}%</span><b>${f0(q.total_vat)}</b></div>
-        <div><span>обладнання та матеріали</span><b>${f0(Number(q.total_vat) - works)}</b></div>
+        <div><span>${v2Net() ? "вартість без ПДВ" : "вартість з ПДВ " + q.vat_pct + "%"}</span><b>${f0(v2Tot(q))}</b></div>
+        <div><span>обладнання та матеріали</span><b>${f0(v2Tot(q) - works)}</b></div>
         <div><span>роботи: монтаж і пусконалагодження</span><b>${f0(works)}</b></div>
-        <div><span>${q.system_type === "bess" ? "за кВт·год ємності" : "за кВт"}</span><b>${f0(q.system_type === "bess" ? q.uah_per_kwh_vat : q.uah_per_kw_vat)}</b></div>
+        <div><span>${q.system_type === "bess" ? "за кВт·год ємності" : "за кВт"}</span><b>${f0(v2PerKw(q))}</b></div>
       </div>
       <div class="hint" style="margin-top:12px">склад обладнання клієнт побачить у КП; ціни взято зі складу 1С на сьогодні</div>`;
     return;
@@ -1253,21 +1253,32 @@ function v2Step(i) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+/* суми з урахуванням перемикача «Ціна в КП: з ПДВ / без ПДВ» */
+const v2Net = () => S.vat === "without";
+const v2Tot = q => v2Net() ? Number(q.total_uah) : Number(q.total_vat);
+const v2PerKw = q => q.system_type === "bess"
+  ? Number(q.uah_per_kwh_vat) / (v2Net() ? 1 + q.vat_pct / 100 : 1)
+  : (v2Net() ? Number(q.uah_per_kw) : Number(q.uah_per_kw_vat));
+
 function v2Summary(q) {
   if (!$("v2Price")) return;
+  const lbl = document.querySelector(".v2l"); if (lbl) lbl.textContent = v2Net() ? "разом без ПДВ" : "разом з ПДВ";
   if (!q || q.ok === false) {
     $("v2Price").textContent = "—";
     $("v2Sub").textContent = q && q.reason ? q.reason : "потрібен прорахунок інженера";
     $("v2Chips").innerHTML = ""; return;
   }
-  $("v2Price").innerHTML = Number(q.total_vat).toLocaleString("uk-UA", { maximumFractionDigits: 0 }) + "<small>грн</small>";
+  $("v2Price").innerHTML = Math.round(v2Tot(q)).toLocaleString("uk-UA") + "<small>грн</small>";
+  const batKwh = q.battery_qty && CFG && CFG.BAT && CFG.BAT.totalKwh ? CFG.BAT.totalKwh : 0;
   $("v2Sub").textContent = (q.system_type === "bess" ? "УЗЕ " + nf(q.uze_kwh) + " кВт·год"
-    : "СЕС " + nf(q.dc_kwp, q.dc_kwp % 1 ? 2 : 0) + " кВт" + (q.uze_kwh ? " + УЗЕ " + nf(q.uze_kwh) + " кВт·год" : ""))
-    + " · ПДВ " + q.vat_pct + "%";
+    : "СЕС " + nf(q.dc_kwp, q.dc_kwp % 1 ? 2 : 0) + " кВт"
+      + (batKwh ? " + АКБ " + nf(batKwh, batKwh % 1 ? 1 : 0) + " кВт·год" : q.battery_qty ? " + АКБ " + q.battery_qty + " шт" : "")
+      + (q.uze_kwh ? " + УЗЕ " + nf(q.uze_kwh) + " кВт·год" : ""))
+    + (v2Net() ? " · без ПДВ" : " · ПДВ " + q.vat_pct + "%");
   const gen = typeof R !== "undefined" && R && R.annualGenerationKwh ? R.annualGenerationKwh : null;
   const chips = [];
   if (q.system_type !== "bess" && gen) chips.push([nf(gen / 1000, 0) + " МВт·год", "генерація за рік"]);
-  chips.push(q.system_type === "bess" ? [uah(q.uah_per_kwh_vat), "за кВт·год ємності"] : [uah(q.uah_per_kw_vat), "за кВт"]);
+  chips.push([uah(Math.round(v2PerKw(q))), q.system_type === "bess" ? "за кВт·год ємності" : "за кВт"]);
   $("v2Chips").innerHTML = chips.map(c => `<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join("");
 }
 
